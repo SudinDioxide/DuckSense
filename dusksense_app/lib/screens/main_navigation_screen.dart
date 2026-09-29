@@ -4,6 +4,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/coop_provider.dart';
 import '../../models/user_model.dart';
 import '../../theme/app_theme.dart';
+import '../widgets/app_logo.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'inventory/inventory_screen.dart';
 import 'analytics/analytics_screen.dart';
@@ -45,26 +46,36 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             title: Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppTheme.primaryTeal, AppTheme.primaryEmerald],
-                    ),
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.duckYellow.withValues(alpha: 0.25),
+                        blurRadius: 12,
+                        spreadRadius: 1,
+                      ),
+                    ],
                   ),
-                  child: const Icon(Icons.egg_rounded, color: Colors.white, size: 20),
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    height: 22,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => const AppLogo(height: 22),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 const Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'DuskSense',
+                      'DuckSense',
                       style: TextStyle(
-                        fontSize: 17,
+                        fontSize: 16,
                         fontWeight: FontWeight.w800,
                         color: AppTheme.darkTextPrimary,
-                        letterSpacing: -0.5,
+                        letterSpacing: -0.3,
                       ),
                     ),
                     Text(
@@ -149,7 +160,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     fontWeight: FontWeight.w500,
                     fontSize: 11,
                   ),
-                  indicatorColor: AppTheme.primaryTeal.withOpacity(0.2),
+                  indicatorColor: AppTheme.duckYellow.withValues(alpha: 0.2),
                   onDestinationSelected: (index) {
                     setState(() {
                       _currentIndex = index;
@@ -158,17 +169,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   destinations: [
                     const NavigationRailDestination(
                       icon: Icon(Icons.dashboard_outlined),
-                      selectedIcon: Icon(Icons.dashboard_rounded, color: AppTheme.primaryTeal),
+                      selectedIcon: Icon(Icons.dashboard_rounded, color: AppTheme.duckYellow),
                       label: Text('Dashboard'),
                     ),
                     const NavigationRailDestination(
                       icon: Icon(Icons.volunteer_activism_outlined),
-                      selectedIcon: Icon(Icons.volunteer_activism_rounded, color: AppTheme.primaryTeal),
+                      selectedIcon: Icon(Icons.volunteer_activism_rounded, color: AppTheme.duckYellow),
                       label: Text('Dual-Ledger'),
                     ),
                     const NavigationRailDestination(
                       icon: Icon(Icons.analytics_outlined),
-                      selectedIcon: Icon(Icons.analytics_rounded, color: AppTheme.primaryTeal),
+                      selectedIcon: Icon(Icons.analytics_rounded, color: AppTheme.duckYellow),
                       label: Text('Analytics'),
                     ),
                     NavigationRailDestination(
@@ -182,7 +193,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         isLabelVisible: unacknowledgedAlerts > 0,
                         label: Text('$unacknowledgedAlerts'),
                         backgroundColor: AppTheme.dangerRose,
-                        child: const Icon(Icons.notifications_rounded, color: AppTheme.primaryTeal),
+                        child: const Icon(Icons.notifications_rounded, color: AppTheme.duckYellow),
                       ),
                       label: const Text('Alerts'),
                     ),
@@ -198,7 +209,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               : NavigationBar(
                   selectedIndex: _currentIndex,
                   backgroundColor: AppTheme.darkCard,
-                  indicatorColor: AppTheme.primaryTeal.withOpacity(0.2),
+                  indicatorColor: AppTheme.duckYellow.withValues(alpha: 0.2),
                   onDestinationSelected: (index) {
                     setState(() {
                       _currentIndex = index;
@@ -207,17 +218,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   destinations: [
                     const NavigationDestination(
                       icon: Icon(Icons.dashboard_outlined),
-                      selectedIcon: Icon(Icons.dashboard_rounded, color: AppTheme.primaryTeal),
+                      selectedIcon: Icon(Icons.dashboard_rounded, color: AppTheme.duckYellow),
                       label: 'Dashboard',
                     ),
                     const NavigationDestination(
                       icon: Icon(Icons.volunteer_activism_outlined),
-                      selectedIcon: Icon(Icons.volunteer_activism_rounded, color: AppTheme.primaryTeal),
+                      selectedIcon: Icon(Icons.volunteer_activism_rounded, color: AppTheme.duckYellow),
                       label: 'Dual Ledger',
                     ),
                     const NavigationDestination(
                       icon: Icon(Icons.analytics_outlined),
-                      selectedIcon: Icon(Icons.analytics_rounded, color: AppTheme.primaryTeal),
+                      selectedIcon: Icon(Icons.analytics_rounded, color: AppTheme.duckYellow),
                       label: 'Analytics',
                     ),
                     NavigationDestination(
@@ -231,7 +242,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         isLabelVisible: unacknowledgedAlerts > 0,
                         label: Text('$unacknowledgedAlerts'),
                         backgroundColor: AppTheme.dangerRose,
-                        child: const Icon(Icons.notifications_rounded, color: AppTheme.primaryTeal),
+                        child: const Icon(Icons.notifications_rounded, color: AppTheme.duckYellow),
                       ),
                       label: 'Alerts',
                     ),

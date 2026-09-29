@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../widgets/app_logo.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -39,43 +40,36 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                // Logo & Header
+                // DuckSense Logo & Header
                 Container(
-                  padding: const EdgeInsets.all(18),
+                  padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 14),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [AppTheme.primaryTeal, AppTheme.primaryEmerald],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.primaryTeal.withOpacity(0.35),
-                        blurRadius: 24,
-                        spreadRadius: 4,
+                        color: AppTheme.duckYellow.withValues(alpha: 0.35),
+                        blurRadius: 28,
+                        spreadRadius: 2,
+                        offset: const Offset(0, 4),
                       ),
                     ],
                   ),
-                  child: const Icon(Icons.egg_rounded, size: 48, color: Colors.white),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'DuskSense IoT',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
-                    color: AppTheme.darkTextPrimary,
-                    letterSpacing: -0.5,
+                  child: Image.asset(
+                    'assets/images/logo.png',
+                    height: 52,
+                    fit: BoxFit.contain,
+                    errorBuilder: (context, error, stackTrace) => const AppLogo(height: 52),
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 20),
                 const Text(
                   'Intelligent Duck Coop Monitoring & Infaq Distribution System',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
                     color: AppTheme.darkTextSecondary,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 32),

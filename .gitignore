@@ -1,0 +1,26 @@
+# JDK accidentally placed in lib or anywhere
+**/oracleJdk*
+**/jdk*
+**/jre*
+
+# Node / Firebase
+node_modules/
+npm-debug.log
+firebase/functions/node_modules/
+firebase/functions/lib/
+simulation/node_modules/
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub/
+.pub-cache/
+dusksense_app/build/
+dusksense_app/.dart_tool/
+dusksense_app/devtools_options.yaml
+
+# IDE / System
+.DS_Store
+Thumbs.db
+*.log

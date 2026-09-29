@@ -1,0 +1,14 @@
+{
+  "name": "dusksense-iot-simulator",
+  "version": "1.0.0",
+  "description": "DuskSense ESP32 IoT Node and Edge AI Hardware Simulator",
+  "main": "mock_iot_node.js",
+  "scripts": {
+    "start": "node mock_iot_node.js",
+    "hazard": "node mock_iot_node.js --force-hazard",
+    "predator": "node mock_iot_node.js --force-predator"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "rules": {
+    ".read": "auth != null",
+    "coops": {
+      "$coopId": {
+        "telemetry": {
+          ".read": "auth != null",
+          ".write": "auth != null",
+          "ammonia_ppm": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "temperature_c": {
+            ".validate": "newData.isNumber()"
+          },
+          "humidity_rh": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          },
+          "timestamp": {
+            ".validate": "newData.isNumber() || newData.isString()"
+          }
+        },
+        "actuators": {
+          ".read": "auth != null",
+          ".write": "auth != null",
+          "exhaust_fan": {
+            ".validate": "newData.isBoolean()"
+          },
+          "siren": {
+            ".validate": "newData.isBoolean()"
+          },
+          "manual_override": {
+            ".validate": "newData.isBoolean()"
+          },
+          "fan_speed": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100"
+          }
+        },
+        "alerts": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        },
+        "video_stream": {
+          ".read": "auth != null",
+          ".write": "auth != null"
+        }
+      }
+    }
+  }
+}

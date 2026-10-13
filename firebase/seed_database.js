@@ -31,9 +31,9 @@ const args = process.argv.slice(2).reduce((acc, curr) => {
 
 const isDryRun = args['dry-run'] === true;
 const isEmulator = args['emulator'] === true;
-const rtdbUrl = args['rtdb-url'] || process.env.FIREBASE_DB_URL || (isEmulator ? 'http://127.0.0.1:9000' : null);
+const rtdbUrl = args['rtdb-url'] || process.env.FIREBASE_DB_URL || (isEmulator ? 'http://127.0.0.1:9000' : 'https://ducksense-app-default-rtdb.asia-southeast1.firebasedatabase.app');
 const authToken = args['auth'] || process.env.FIREBASE_AUTH_TOKEN || null;
-const projectId = args['project-id'] || process.env.FIREBASE_PROJECT_ID || 'dusksense-fyp';
+const projectId = args['project-id'] || process.env.FIREBASE_PROJECT_ID || 'ducksense-app';
 
 const rtdbPath = path.join(__dirname, 'seed_rtdb.json');
 const firestorePath = path.join(__dirname, 'seed_firestore.json');

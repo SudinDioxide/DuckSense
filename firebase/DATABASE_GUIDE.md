@@ -54,7 +54,7 @@ Run the automated seeder from the repository root:
 node firebase/seed_database.js --dry-run
 
 # 2. Push to your live Firebase Realtime Database
-node firebase/seed_database.js --rtdb-url=https://YOUR_PROJECT_ID-default-rtdb.firebaseio.com
+node firebase/seed_database.js --rtdb-url=https://ducksense-app-default-rtdb.asia-southeast1.firebasedatabase.app/
 
 # 3. Push to local Firebase Emulator suite
 node firebase/seed_database.js --emulator

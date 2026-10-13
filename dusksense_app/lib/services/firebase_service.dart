@@ -28,7 +28,10 @@ class FirebaseService {
       }
 
       if (_isFirebaseInitialized) {
-        _rtdb = FirebaseDatabase.instance;
+        _rtdb = FirebaseDatabase.instanceFor(
+          app: Firebase.app(),
+          databaseURL: 'https://ducksense-app-default-rtdb.asia-southeast1.firebasedatabase.app',
+        );
         _firestore = FirebaseFirestore.instance;
       }
     } catch (e) {

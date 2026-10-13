@@ -21,7 +21,7 @@ except ImportError:
     pass
 
 COOP_ID = os.getenv("COOP_ID", "coop_alpha")
-FIREBASE_DB_URL = os.getenv("FIREBASE_DB_URL", "https://dusksense-default-rtdb.firebaseio.com")
+FIREBASE_DB_URL = os.getenv("FIREBASE_DB_URL", "https://ducksense-app-default-rtdb.asia-southeast1.firebasedatabase.app")
 FIREBASE_AUTH = os.getenv("FIREBASE_AUTH_TOKEN", "")
 INTERVAL_SEC = 5
 
@@ -40,7 +40,7 @@ state = {
 }
 
 def push_to_firebase(path, data):
-    if "dusksense-default-rtdb" in FIREBASE_DB_URL:
+    if not FIREBASE_DB_URL:
         return # Offline / local demo
     try:
         url = f"{FIREBASE_DB_URL.rstrip('/')}/{path}.json"

@@ -12,7 +12,7 @@ const readline = require('readline');
 // Configuration
 const CONFIG = {
   coopId: process.env.COOP_ID || 'coop_alpha',
-  firebaseDbUrl: process.env.FIREBASE_DB_URL || 'https://dusksense-default-rtdb.firebaseio.com',
+  firebaseDbUrl: process.env.FIREBASE_DB_URL || 'https://ducksense-app-default-rtdb.asia-southeast1.firebasedatabase.app',
   firebaseAuthToken: process.env.FIREBASE_AUTH_TOKEN || null, // Optional secret/token
   intervalMs: 5000,
   wsPort: 8081,
@@ -70,7 +70,7 @@ console.log('='.repeat(70));
  * Sends telemetry payload to Firebase Realtime Database via REST API
  */
 function sendToFirebase(path, data) {
-  if (!CONFIG.firebaseDbUrl || CONFIG.firebaseDbUrl.includes('dusksense-default-rtdb')) {
+  if (!CONFIG.firebaseDbUrl) {
     // Standalone local mode fallback
     return Promise.resolve({ ok: true, localOnly: true });
   }
@@ -121,7 +121,7 @@ function sendToFirebase(path, data) {
  * Polls or listens for actuator state changes (Relay Override)
  */
 function checkFirebaseActuators() {
-  if (!CONFIG.firebaseDbUrl || CONFIG.firebaseDbUrl.includes('dusksense-default-rtdb')) {
+  if (!CONFIG.firebaseDbUrl) {
     return;
   }
 

@@ -63,5 +63,11 @@ service cloud.firestore {
       allow read: if isAuthenticated();
       allow write: if isFarmManager();
     }
+
+    // Feed Silo Inventory & Stock Level
+    match /feed_silo/{siloId} {
+      allow read: if isAuthenticated();
+      allow write: if isFarmManager();
+    }
   }
 }

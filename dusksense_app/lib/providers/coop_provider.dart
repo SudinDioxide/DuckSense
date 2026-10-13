@@ -47,7 +47,34 @@ class CoopProvider extends ChangeNotifier {
 
   CoopProvider() {
     _initializeSeedData();
+    _listenToFirebase();
     _startTelemetryLoop();
+  }
+
+  void _listenToFirebase() {
+    if (!_firebaseService.isFirebaseInitialized) return;
+
+    _firebaseService.streamTelemetry(coopId).listen((telemetry) {
+      _currentTelemetry = telemetry;
+      _telemetryHistory.add(telemetry);
+      if (_telemetryHistory.length > 30) {
+        _telemetryHistory.removeAt(0);
+      }
+      notifyListeners();
+    });
+
+    _firebaseService.streamActuatorState(coopId).listen((actuator) {
+      _currentActuator = actuator;
+      notifyListeners();
+    });
+
+    _firebaseService.streamAlerts(coopId).listen((alertList) {
+      if (alertList.isNotEmpty) {
+        _alerts.clear();
+        _alerts.addAll(alertList);
+        notifyListeners();
+      }
+    });
   }
 
   void _initializeSeedData() {
@@ -84,6 +111,7 @@ class CoopProvider extends ChangeNotifier {
   }
 
   void _tickTelemetry() {
+    if (_firebaseService.isFirebaseInitialized) return;
     double tempDelta = (_random.nextDouble() - 0.48) * 0.5;
     double newTemp = (_currentTelemetry.temperatureC + tempDelta).clamp(28.0, 37.5);
 

@@ -56,10 +56,6 @@ PROJECT/
 ├── tools/                       # Edge AI Data Engineering & Utilities
 │   └── audio_dataset_collector.py # 16kHz 16-bit WAV dataset recorder for Edge Impulse
 │
-├── services/                    # Multi-Channel Alert Dispatchers
-│   ├── alert_dispatcher_bot.js  # Node.js Telegram & WhatsApp alert gateway
-│   └── telegram_bot.py          # Python Telegram notification service
-│
 ├── firmware/                    # C++ / PlatformIO ESP32 Firmware
 │   ├── node1_main_brain/        # ESP32 WROOM-32 (DHT22, MQ-137, INMP441, Relay, Edge Impulse)
 │   │   ├── include/             # Hardware pin mappings & safety thresholds

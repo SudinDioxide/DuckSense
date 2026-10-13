@@ -1,0 +1,231 @@
+{
+  "users": {
+    "user_mgr_01": {
+      "uid": "user_mgr_01",
+      "email": "manager@dusksense.org",
+      "display_name": "Ustaz Azman",
+      "role": "farm_manager",
+      "assigned_coop_id": "coop_alpha",
+      "phone": "+60123456789",
+      "created_at": "2026-01-01T00:00:00.000Z"
+    },
+    "user_care_02": {
+      "uid": "user_care_02",
+      "email": "caretaker@dusksense.org",
+      "display_name": "Pak Raden",
+      "role": "caretaker",
+      "assigned_coop_id": "coop_alpha",
+      "phone": "+60198765432",
+      "created_at": "2026-01-05T00:00:00.000Z"
+    }
+  },
+  "egg_collections": {
+    "col_20261007": {
+      "coop_id": "coop_alpha",
+      "date": "2026-10-07T07:30:00.000Z",
+      "total_eggs": 382,
+      "good_eggs": 370,
+      "damaged_eggs": 12,
+      "logged_by": "Pak Raden",
+      "notes": "Morning routine collection. Nest box straw replaced."
+    },
+    "col_20261008": {
+      "coop_id": "coop_alpha",
+      "date": "2026-10-08T07:45:00.000Z",
+      "total_eggs": 375,
+      "good_eggs": 366,
+      "damaged_eggs": 9,
+      "logged_by": "Pak Raden",
+      "notes": "Healthy egg shell thickness observed."
+    },
+    "col_20261009": {
+      "coop_id": "coop_alpha",
+      "date": "2026-10-09T08:00:00.000Z",
+      "total_eggs": 390,
+      "good_eggs": 381,
+      "damaged_eggs": 9,
+      "logged_by": "Pak Raden",
+      "notes": "Peak laying cycle after morning feed."
+    },
+    "col_20261010": {
+      "coop_id": "coop_alpha",
+      "date": "2026-10-10T07:30:00.000Z",
+      "total_eggs": 388,
+      "good_eggs": 377,
+      "damaged_eggs": 11,
+      "logged_by": "Pak Raden",
+      "notes": "High yield, all ducks active."
+    },
+    "col_20261011": {
+      "coop_id": "coop_alpha",
+      "date": "2026-10-11T07:50:00.000Z",
+      "total_eggs": 368,
+      "good_eggs": 354,
+      "damaged_eggs": 14,
+      "logged_by": "Pak Raden",
+      "notes": "Rainy morning, minor delay in collection."
+    },
+    "col_20261012": {
+      "coop_id": "coop_alpha",
+      "date": "2026-10-12T07:35:00.000Z",
+      "total_eggs": 395,
+      "good_eggs": 388,
+      "damaged_eggs": 7,
+      "logged_by": "Pak Raden",
+      "notes": "Lowest crack rate of the week."
+    },
+    "col_20261013": {
+      "coop_id": "coop_alpha",
+      "date": "2026-10-13T07:30:00.000Z",
+      "total_eggs": 402,
+      "good_eggs": 394,
+      "damaged_eggs": 8,
+      "logged_by": "Pak Raden",
+      "notes": "Current day collection. Infaq portion sorted."
+    }
+  },
+  "commercial_sales": {
+    "sale_inv_2026_01": {
+      "invoice_no": "INV-2026-081",
+      "date": "2026-10-08T10:00:00.000Z",
+      "buyer_name": "Pasar Raya Segar Al-Barakah",
+      "quantity_eggs": 1200,
+      "unit_price": 0.45,
+      "total_amount": 540.00,
+      "payment_status": "PAID",
+      "recorded_by": "Ustaz Azman",
+      "payment_method": "Online Banking / FPX"
+    },
+    "sale_inv_2026_02": {
+      "invoice_no": "INV-2026-082",
+      "date": "2026-10-10T14:30:00.000Z",
+      "buyer_name": "Restoran Nasi Lemak Dusun",
+      "quantity_eggs": 800,
+      "unit_price": 0.48,
+      "total_amount": 384.00,
+      "payment_status": "PAID",
+      "recorded_by": "Ustaz Azman",
+      "payment_method": "Cash on Delivery"
+    },
+    "sale_inv_2026_03": {
+      "invoice_no": "INV-2026-083",
+      "date": "2026-10-12T11:15:00.000Z",
+      "buyer_name": "Koperasi Khadijah Wholesale",
+      "quantity_eggs": 1500,
+      "unit_price": 0.44,
+      "total_amount": 660.00,
+      "payment_status": "PAID",
+      "recorded_by": "Ustaz Azman",
+      "payment_method": "Cheque #CQ4891"
+    }
+  },
+  "charity_infaq": {
+    "infaq_2026_01": {
+      "date": "2026-10-08T15:00:00.000Z",
+      "beneficiary_name": "Rumah Kasih Anak Yatim & Asnaf",
+      "beneficiary_category": "Orphanage",
+      "quantity_eggs": 300,
+      "status": "DELIVERED",
+      "verified_by": "Ustaz Azman",
+      "notes": "Weekly protein sustenance distribution."
+    },
+    "infaq_2026_02": {
+      "date": "2026-10-11T16:30:00.000Z",
+      "beneficiary_name": "Pusat Jagaan Warga Emas Nurul Iman",
+      "beneficiary_category": "Elderly Care",
+      "quantity_eggs": 240,
+      "status": "DELIVERED",
+      "verified_by": "Ustaz Azman",
+      "notes": "Direct NGO farm donation."
+    },
+    "infaq_2026_03": {
+      "date": "2026-10-12T17:00:00.000Z",
+      "beneficiary_name": "B40 Kitchen Food Basket Project",
+      "beneficiary_category": "B40 Community",
+      "quantity_eggs": 200,
+      "status": "DELIVERED",
+      "verified_by": "Pak Raden",
+      "notes": "Distributed to 20 low-income households in Kampung Melayu."
+    }
+  },
+  "feed_silo": {
+    "coop_alpha": {
+      "coop_id": "coop_alpha",
+      "current_stock_kg": 320.0,
+      "capacity_kg": 1000.0,
+      "flock_size": 450,
+      "daily_intake_per_duck_kg": 0.160,
+      "feed_brand": "Gold Coin Duck Layer Pellets 8202",
+      "last_restocked": "2026-10-06T09:00:00.000Z",
+      "last_updated": "2026-10-13T12:00:00.000Z"
+    },
+    "coop_beta": {
+      "coop_id": "coop_beta",
+      "current_stock_kg": 180.0,
+      "capacity_kg": 500.0,
+      "flock_size": 250,
+      "daily_intake_per_duck_kg": 0.150,
+      "feed_brand": "Gold Coin Duck Grower Pellets",
+      "last_restocked": "2026-10-09T09:00:00.000Z",
+      "last_updated": "2026-10-13T12:00:00.000Z"
+    }
+  },
+  "feed_analytics": {
+    "forecast_coop_alpha_latest": {
+      "coop_id": "coop_alpha",
+      "flock_size": 450,
+      "daily_consumption_kg": 72.0,
+      "current_stock_kg": 320.0,
+      "days_remaining": 4,
+      "estimated_depletion_date": "2026-10-17T12:00:00.000Z",
+      "restock_alert_threshold_days": 3,
+      "status": "NORMAL",
+      "timestamp": "2026-10-13T12:00:00.000Z"
+    }
+  },
+  "system_alerts": {
+    "alert_history_01": {
+      "coop_id": "coop_alpha",
+      "title": "Acoustic Threat Neutralized",
+      "type": "PREDATOR_ACOUSTIC_ANOMALY",
+      "severity": "CRITICAL",
+      "message": "INMP441 TinyML model classified monitor lizard / predator audio at 94.2% confidence. Deterrent siren engaged for 15s.",
+      "timestamp": "2026-10-11T23:14:22.000Z",
+      "acknowledged": true,
+      "acknowledged_by": "Ustaz Azman"
+    },
+    "alert_history_02": {
+      "coop_id": "coop_alpha",
+      "title": "Ammonia Spike Resolved",
+      "type": "AMMONIA_THRESHOLD_EXCEEDED",
+      "severity": "WARNING",
+      "message": "MQ-137 registered 26.4 PPM. Exhaust fan activated autonomously; ammonia returned to 14.2 PPM in 8 minutes.",
+      "timestamp": "2026-10-12T14:02:10.000Z",
+      "acknowledged": true,
+      "acknowledged_by": "Pak Raden"
+    }
+  },
+  "telemetry_history": {
+    "hist_20261013_10": {
+      "coop_id": "coop_alpha",
+      "ammonia_ppm": 13.8,
+      "temperature_c": 28.5,
+      "humidity_rh": 68.2,
+      "timestamp": "2026-10-13T10:00:00.000Z"
+    },
+    "hist_20261013_11": {
+      "coop_id": "coop_alpha",
+      "ammonia_ppm": 14.1,
+      "temperature_c": 29.1,
+      "humidity_rh": 66.8,
+      "timestamp": "2026-10-13T11:00:00.000Z"
+    },
+    "hist_20261013_12": {
+      "coop_id": "coop_alpha",
+      "ammonia_ppm": 14.5,
+      "temperature_c": 29.8,
+      "humidity_rh": 65.2,
+      "timestamp": "2026-10-13T12:00:00.000Z"
+    }
+  }
+}

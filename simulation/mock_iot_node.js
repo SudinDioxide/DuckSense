@@ -277,31 +277,10 @@ function updateSensorData() {
     inMemoryDb.coops[CONFIG.coopId].alerts.unshift(alertPayload);
     if (inMemoryDb.coops[CONFIG.coopId].alerts.length > 20) inMemoryDb.coops[CONFIG.coopId].alerts.pop();
     sendToFirebase(`coops/${CONFIG.coopId}/alerts/latest`, alertPayload);
-    dispatchToTelegramBot(alertPayload);
   }
 
   // Poll for external override
   checkFirebaseActuators();
-}
-
-function dispatchToTelegramBot(payload) {
-  try {
-    const postData = JSON.stringify(payload);
-    const req = http.request({
-      hostname: 'localhost',
-      port: 9090,
-      path: '/api/alert',
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(postData)
-      },
-      timeout: 1000
-    }, () => {});
-    req.on('error', () => {});
-    req.write(postData);
-    req.end();
-  } catch (e) {}
 }
 
 /**

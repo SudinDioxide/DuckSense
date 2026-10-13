@@ -47,6 +47,42 @@ class InventoryProvider extends ChangeNotifier {
 
   InventoryProvider() {
     _seedHistoricalLedgers();
+    _listenToFirebase();
+  }
+
+  void _listenToFirebase() {
+    if (!_firebaseService.isFirebaseInitialized) return;
+
+    _firebaseService.streamEggCollections(coopId: 'coop_alpha').listen((data) {
+      if (data.isNotEmpty) {
+        _eggCollections.clear();
+        _eggCollections.addAll(data);
+        notifyListeners();
+      }
+    });
+
+    _firebaseService.streamCommercialSales().listen((data) {
+      if (data.isNotEmpty) {
+        _commercialSales.clear();
+        _commercialSales.addAll(data);
+        notifyListeners();
+      }
+    });
+
+    _firebaseService.streamCharityInfaq().listen((data) {
+      if (data.isNotEmpty) {
+        _infaqDistributions.clear();
+        _infaqDistributions.addAll(data);
+        notifyListeners();
+      }
+    });
+
+    _firebaseService.streamFeedStock('coop_alpha').listen((stock) {
+      if (stock != null) {
+        _currentFeedStockKg = stock;
+        notifyListeners();
+      }
+    });
   }
 
   void _seedHistoricalLedgers() {

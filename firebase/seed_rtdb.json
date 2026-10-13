@@ -1,0 +1,98 @@
+{
+  "coops": {
+    "coop_alpha": {
+      "metadata": {
+        "name": "Coop Alpha (Main Laying Pen)",
+        "flock_size": 450,
+        "breed": "Khaki Campbell Duck",
+        "location": "North Field, Sector A",
+        "firmware_version": "v1.2.0-esp32",
+        "installed_date": "2026-01-15T08:00:00.000Z"
+      },
+      "telemetry": {
+        "temperature_c": 29.8,
+        "humidity_rh": 65.2,
+        "ammonia_ppm": 14.5,
+        "predator_confidence": 0.02,
+        "predator_detected": false,
+        "sensor_status": "HEALTHY",
+        "uptime_sec": 14520,
+        "timestamp": "2026-10-13T12:55:00.000Z"
+      },
+      "actuators": {
+        "exhaust_fan": false,
+        "fan_speed": 0,
+        "siren": false,
+        "manual_override": false,
+        "mode": "AUTOMATIC_AI",
+        "last_updated": "2026-10-13T12:50:00.000Z"
+      },
+      "alerts": {
+        "latest": {
+          "id": "alert_alpha_init_01",
+          "title": "System Online - Telemetry Initialized",
+          "message": "ESP32 Node 1 (Sensors) & Node 2 (Vision) connected successfully.",
+          "type": "SYSTEM_ONLINE",
+          "severity": "INFO",
+          "timestamp": "2026-10-13T12:00:00.000Z",
+          "acknowledged": true,
+          "acknowledged_by": "Ustaz Azman"
+        }
+      },
+      "video_stream": {
+        "status": "ONLINE",
+        "ws_url": "ws://localhost:8080",
+        "resolution": "320x240",
+        "fps": 15,
+        "last_ping": "2026-10-13T12:55:00.000Z"
+      }
+    },
+    "coop_beta": {
+      "metadata": {
+        "name": "Coop Beta (Nursery Pen)",
+        "flock_size": 250,
+        "breed": "Indian Runner Duck",
+        "location": "South Field, Sector B",
+        "firmware_version": "v1.2.0-esp32",
+        "installed_date": "2026-03-01T08:00:00.000Z"
+      },
+      "telemetry": {
+        "temperature_c": 28.2,
+        "humidity_rh": 62.0,
+        "ammonia_ppm": 11.2,
+        "predator_confidence": 0.01,
+        "predator_detected": false,
+        "sensor_status": "HEALTHY",
+        "uptime_sec": 8940,
+        "timestamp": "2026-10-13T12:55:00.000Z"
+      },
+      "actuators": {
+        "exhaust_fan": false,
+        "fan_speed": 0,
+        "siren": false,
+        "manual_override": false,
+        "mode": "AUTOMATIC_AI",
+        "last_updated": "2026-10-13T12:50:00.000Z"
+      },
+      "alerts": {
+        "latest": {
+          "id": "alert_beta_init_01",
+          "title": "System Online",
+          "message": "Nursery pen environmental telemetry active.",
+          "type": "SYSTEM_ONLINE",
+          "severity": "INFO",
+          "timestamp": "2026-10-13T12:00:00.000Z",
+          "acknowledged": true,
+          "acknowledged_by": "Pak Raden"
+        }
+      },
+      "video_stream": {
+        "status": "OFFLINE",
+        "ws_url": "",
+        "resolution": "320x240",
+        "fps": 0,
+        "last_ping": "2026-10-13T12:00:00.000Z"
+      }
+    }
+  }
+}

@@ -1,11 +1,11 @@
 {
-    "name": "dusksense_app",
-    "short_name": "dusksense_app",
+    "name": "DuskSense - Intelligent Duck Coop Monitoring",
+    "short_name": "DuskSense",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#141A27",
+    "theme_color": "#FFB300",
+    "description": "Intelligent IoT Duck Coop Monitoring and Environmental Management Platform",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

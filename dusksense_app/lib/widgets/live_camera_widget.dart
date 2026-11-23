@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import '../theme/app_theme.dart';
+import '../screens/camera/live_video_screen.dart';
 
 class LiveCameraWidget extends StatefulWidget {
   final String streamUrl;
@@ -100,7 +101,7 @@ class _LiveCameraWidgetState extends State<LiveCameraWidget> {
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                       decoration: BoxDecoration(
                         color: _isStreaming
-                            ? AppTheme.dangerRose.withOpacity(0.2)
+                            ? AppTheme.dangerRose.withValues(alpha: 0.2)
                             : AppTheme.darkCardBorder,
                         borderRadius: BorderRadius.circular(6),
                       ),
@@ -125,6 +126,45 @@ class _LiveCameraWidgetState extends State<LiveCameraWidget> {
                             ),
                           ),
                         ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    // Maximize / Dedicated Page Button
+                    InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => LiveVideoScreen(
+                              initialCoopName: widget.coopName,
+                              initialStreamUrl: widget.streamUrl,
+                            ),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.duckYellow.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.4)),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.open_in_full_rounded, color: AppTheme.duckYellow, size: 14),
+                            SizedBox(width: 4),
+                            Text(
+                              'Maximize',
+                              style: TextStyle(
+                                color: AppTheme.duckYellow,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ],
@@ -220,12 +260,41 @@ class _LiveCameraWidgetState extends State<LiveCameraWidget> {
                     ),
                   ),
 
+                  // Quick Maximize Floating Icon (Bottom Right of Video)
+                  Positioned(
+                    bottom: 12,
+                    right: 12,
+                    child: InkWell(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => LiveVideoScreen(
+                              initialCoopName: widget.coopName,
+                              initialStreamUrl: widget.streamUrl,
+                            ),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(8),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.75),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.5)),
+                        ),
+                        child: const Icon(Icons.fullscreen_rounded, color: AppTheme.duckYellow, size: 20),
+                      ),
+                    ),
+                  ),
+
                   if (!_isStreaming)
                     Center(
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.85),
+                          color: Colors.black.withValues(alpha: 0.85),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: const Text(
@@ -250,7 +319,7 @@ class _LiveCameraWidgetState extends State<LiveCameraWidget> {
                     IconButton(
                       icon: Icon(
                         _isStreaming ? Icons.pause_circle_filled_rounded : Icons.play_circle_fill_rounded,
-                        color: AppTheme.primaryTeal,
+                        color: AppTheme.duckYellow,
                         size: 22,
                       ),
                       tooltip: _isStreaming ? 'Pause Stream' : 'Resume Stream',
@@ -268,6 +337,24 @@ class _LiveCameraWidgetState extends State<LiveCameraWidget> {
                           const SnackBar(
                             content: Text('Reconnected to ESP32-CAM MJPEG WebSocket endpoint'),
                             duration: Duration(seconds: 2),
+                          ),
+                        );
+                      },
+                    ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.open_in_new_rounded, size: 14, color: AppTheme.duckYellow),
+                      label: const Text(
+                        'Full Live Screen',
+                        style: TextStyle(color: AppTheme.duckYellow, fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => LiveVideoScreen(
+                              initialCoopName: widget.coopName,
+                              initialStreamUrl: widget.streamUrl,
+                            ),
                           ),
                         );
                       },

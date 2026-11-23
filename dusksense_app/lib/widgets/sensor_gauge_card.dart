@@ -11,6 +11,7 @@ class SensorGaugeCard extends StatelessWidget {
   final bool isHazard;
   final bool isWarning;
   final String? subtitle;
+  final double? progress;
 
   const SensorGaugeCard({
     super.key,
@@ -23,6 +24,7 @@ class SensorGaugeCard extends StatelessWidget {
     this.isHazard = false,
     this.isWarning = false,
     this.subtitle,
+    this.progress,
   });
 
   @override
@@ -33,59 +35,84 @@ class SensorGaugeCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: AppTheme.darkCard,
-        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            const Color(0xFF1B2436),
+            const Color(0xFF141A27),
+          ],
+        ),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(
           color: isHazard
-              ? AppTheme.statusHazard.withValues(alpha: 0.6)
-              : (isWarning ? AppTheme.statusWarning.withValues(alpha: 0.4) : AppTheme.darkCardBorder),
+              ? AppTheme.statusHazard.withValues(alpha: 0.8)
+              : (isWarning
+                  ? AppTheme.statusWarning.withValues(alpha: 0.6)
+                  : const Color(0xFF26334D)),
           width: isHazard ? 1.5 : 1,
         ),
+        boxShadow: [
+          BoxShadow(
+            color: isHazard
+                ? AppTheme.statusHazard.withValues(alpha: 0.2)
+                : (isWarning ? AppTheme.statusWarning.withValues(alpha: 0.12) : Colors.black.withValues(alpha: 0.25)),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // Header: Icon + Status Pill
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.all(5),
+                padding: const EdgeInsets.all(7),
                 decoration: BoxDecoration(
-                  color: accentColor.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(8),
+                  color: accentColor.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: accentColor.withValues(alpha: 0.35)),
                 ),
                 child: Icon(icon, color: accentColor, size: 16),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                 decoration: BoxDecoration(
-                  color: statusColor.withValues(alpha: 0.15),
+                  color: statusColor.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: statusColor.withValues(alpha: 0.3)),
+                  border: Border.all(color: statusColor.withValues(alpha: 0.4)),
                 ),
                 child: Text(
                   statusText,
                   style: TextStyle(
                     color: statusColor,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w700,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.3,
                   ),
                 ),
               ),
             ],
           ),
+
+          // Title
           Text(
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               color: AppTheme.darkTextSecondary,
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
             ),
           ),
+
+          // Value and Unit
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
@@ -97,33 +124,56 @@ class SensorGaugeCard extends StatelessWidget {
                   value,
                   style: const TextStyle(
                     color: AppTheme.darkTextPrimary,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
                     letterSpacing: -0.5,
                   ),
                 ),
                 const SizedBox(width: 4),
                 Text(
                   unit,
-                  style: const TextStyle(
-                    color: AppTheme.darkTextMuted,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w600,
+                  style: TextStyle(
+                    color: accentColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
             ),
           ),
-          if (subtitle != null)
-            Text(
-              subtitle!,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppTheme.darkTextMuted,
-                fontSize: 9,
+
+          // Micro Progress & Subtitle
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress ?? 0.5,
+                  minHeight: 4,
+                  backgroundColor: const Color(0xFF26334D),
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    isHazard
+                        ? AppTheme.statusHazard
+                        : (isWarning ? AppTheme.statusWarning : accentColor),
+                  ),
+                ),
               ),
-            ),
+              if (subtitle != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  subtitle!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppTheme.darkTextMuted,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ],
+          ),
         ],
       ),
     );

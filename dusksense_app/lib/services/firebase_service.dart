@@ -3,9 +3,11 @@ import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import '../firebase_options.dart';
 import '../models/telemetry_model.dart';
 import '../models/inventory_model.dart';
 import '../models/alert_model.dart';
+import '../models/user_model.dart';
 
 class FirebaseService {
   static final FirebaseService _instance = FirebaseService._internal();
@@ -23,7 +25,9 @@ class FirebaseService {
       if (Firebase.apps.isNotEmpty) {
         _isFirebaseInitialized = true;
       } else {
-        await Firebase.initializeApp();
+        await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform,
+        );
         _isFirebaseInitialized = true;
       }
 
@@ -35,7 +39,7 @@ class FirebaseService {
         _firestore = FirebaseFirestore.instance;
       }
     } catch (e) {
-      debugPrint('⚠️ [FirebaseService] Running in Hybrid/Demo Simulator mode: $e');
+      debugPrint('[FirebaseService] Running in Hybrid/Demo Simulator mode: $e');
       _isFirebaseInitialized = false;
     }
   }
@@ -196,6 +200,20 @@ class FirebaseService {
   Future<void> addCharityInfaq(CharityInfaqDistribution infaq) async {
     if (_isFirebaseInitialized && _firestore != null) {
       await _firestore!.collection('charity_infaq').add(infaq.toMap());
+    }
+  }
+
+  // Save or Update Staff Profile in Firestore
+  Future<void> saveUserProfile(AppUser user) async {
+    if (_isFirebaseInitialized && _firestore != null) {
+      await _firestore!.collection('users').doc(user.uid).set(user.toMap());
+    }
+  }
+
+  // Delete Staff Profile from Firestore
+  Future<void> deleteUser(String uid) async {
+    if (_isFirebaseInitialized && _firestore != null) {
+      await _firestore!.collection('users').doc(uid).delete();
     }
   }
 

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/pdf_report_service.dart';
 import '../../theme/app_theme.dart';
 
 class InventoryScreen extends StatefulWidget {
@@ -15,17 +17,52 @@ class InventoryScreen extends StatefulWidget {
 class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final currencyFormat = NumberFormat.currency(locale: 'en_MY', symbol: 'RM ');
+  bool _isExportingPdf = false;
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
   }
 
   @override
   void dispose() {
     _tabController.dispose();
+    _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _exportPdfReport(InventoryProvider inv, AuthProvider auth) async {
+    setState(() => _isExportingPdf = true);
+    try {
+      final userName = auth.currentUser?.displayName ?? 'Farm Supervisor';
+      await PdfReportService.generateAndPrintAuditReport(
+        inventory: inv,
+        generatedBy: '$userName (${auth.currentUser?.roleDisplayName ?? "Authorized"})',
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Audit report generated successfully. Ready for print or PDF download.'),
+          backgroundColor: AppTheme.primaryEmerald,
+          duration: Duration(seconds: 4),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to generate PDF: $e'),
+          backgroundColor: AppTheme.dangerRose,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isExportingPdf = false);
+      }
+    }
   }
 
   @override
@@ -36,13 +73,16 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
 
     return Scaffold(
       backgroundColor: AppTheme.darkBg,
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // Top Bar with Actions
-            Wrap(
+      body: Column(
+        children: [
+          // Sticky Top Bar with Header and Quick Actions
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            decoration: const BoxDecoration(
+              color: Color(0xFF141A27),
+              border: Border(bottom: BorderSide(color: Color(0xFF26334D))),
+            ),
+            child: Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 12,
@@ -55,7 +95,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                       'Dual-Ledger Inventory & Infaq',
                       style: TextStyle(
                         color: AppTheme.darkTextPrimary,
-                        fontSize: 18,
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
                       ),
@@ -73,12 +113,31 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   spacing: 8,
                   runSpacing: 8,
                   children: [
+                    // PDF Export Button
+                    ElevatedButton.icon(
+                      icon: _isExportingPdf
+                          ? const SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                            )
+                          : const Icon(Icons.picture_as_pdf_rounded, size: 15),
+                      label: Text(
+                        _isExportingPdf ? 'Exporting...' : 'Export Audit PDF',
+                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.purpleInfaq,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      ),
+                      onPressed: _isExportingPdf ? null : () => _exportPdfReport(inv, auth),
+                    ),
                     ElevatedButton.icon(
                       icon: const Icon(Icons.add_task_rounded, size: 15),
                       label: const Text('Log Daily Harvest', style: TextStyle(fontSize: 12)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryEmerald,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       ),
                       onPressed: () => _showLogCollectionDialog(context, inv, auth),
                     ),
@@ -88,7 +147,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                         label: const Text('Record Sale', style: TextStyle(fontSize: 12)),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppTheme.primaryTeal,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                         ),
                         onPressed: () => _showRecordSaleDialog(context, inv, auth),
                       ),
@@ -96,28 +155,47 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                       icon: const Icon(Icons.volunteer_activism_rounded, size: 15),
                       label: const Text('Distribute Infaq', style: TextStyle(fontSize: 12)),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.purpleInfaq,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        backgroundColor: const Color(0xFF6366F1),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                       ),
                       onPressed: () => _showRecordInfaqDialog(context, inv, auth),
+                    ),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.grain_rounded, size: 15, color: AppTheme.accentAmber),
+                      label: const Text('Restock Feed', style: TextStyle(fontSize: 12, color: AppTheme.accentAmber)),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppTheme.accentAmber),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      ),
+                      onPressed: () => _showRestockFeedDialog(context, inv),
                     ),
                   ],
                 ),
               ],
             ),
+          ),
+
+          // Scrollable Body Content
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
             const SizedBox(height: 20),
 
-            // 4 Summary Metrics Cards
+            // Summary Metrics Cards (5-Card Responsive Grid)
             LayoutBuilder(
               builder: (context, constraints) {
-                final isWide = constraints.maxWidth > 700;
+                final isWide = constraints.maxWidth > 900;
+                final isMid = constraints.maxWidth > 600;
                 return GridView.count(
-                  crossAxisCount: isWide ? 4 : 2,
+                  crossAxisCount: isWide ? 5 : (isMid ? 3 : 2),
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 14,
-                  childAspectRatio: isWide ? 1.5 : 1.25,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: isWide ? 1.45 : (isMid ? 1.35 : 1.25),
                   children: [
                     _buildSummaryCard(
                       title: 'Total Eggs Harvested',
@@ -143,15 +221,88 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                     _buildSummaryCard(
                       title: 'Coop Stock Balance',
                       value: '${inv.currentEggInventoryBalance} Eggs',
-                      subtitle: 'Ready in grading facility',
+                      subtitle: 'Graded & ready for distribution',
                       icon: Icons.inventory_2_rounded,
                       color: AppTheme.infoSky,
+                    ),
+                    _buildSummaryCard(
+                      title: 'Feed Silo Stock',
+                      value: '${inv.currentFeedStockKg.toStringAsFixed(0)} kg',
+                      subtitle: '~${inv.daysFeedRemaining} days remaining burn rate',
+                      icon: Icons.grain_rounded,
+                      color: inv.daysFeedRemaining < 4 ? AppTheme.dangerRose : AppTheme.duckYellow,
                     ),
                   ],
                 );
               },
             ),
             const SizedBox(height: 20),
+
+            // Visual Analytics Section: Production Curve & Allocation Ratio Charts
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth > 850;
+                if (isWide) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: _buildHarvestTrendChart(inv)),
+                      const SizedBox(width: 16),
+                      Expanded(flex: 2, child: _buildDualLedgerAllocationChart(inv)),
+                    ],
+                  );
+                } else {
+                  return Column(
+                    children: [
+                      _buildHarvestTrendChart(inv),
+                      const SizedBox(height: 16),
+                      _buildDualLedgerAllocationChart(inv),
+                    ],
+                  );
+                }
+              },
+            ),
+            const SizedBox(height: 20),
+
+            // Search Bar & Filter Strip
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: AppTheme.darkCard,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.darkCardBorder),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.search_rounded, color: AppTheme.darkTextMuted, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 13),
+                      decoration: const InputDecoration(
+                        hintText: 'Search by buyer, charity organization, invoice number or notes...',
+                        hintStyle: TextStyle(color: AppTheme.darkTextMuted, fontSize: 13),
+                        border: InputBorder.none,
+                        isDense: true,
+                      ),
+                      onChanged: (val) {
+                        setState(() => _searchQuery = val.trim().toLowerCase());
+                      },
+                    ),
+                  ),
+                  if (_searchQuery.isNotEmpty)
+                    IconButton(
+                      icon: const Icon(Icons.close_rounded, size: 18, color: AppTheme.darkTextMuted),
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _searchQuery = '');
+                      },
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
 
             // Tab Bar for Dual Ledger
             Container(
@@ -171,6 +322,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   Tab(icon: Icon(Icons.volunteer_activism_rounded, size: 18), text: 'Charity Infaq Ledger'),
                   Tab(icon: Icon(Icons.storefront_rounded, size: 18), text: 'Commercial Sales Ledger'),
                   Tab(icon: Icon(Icons.history_rounded, size: 18), text: 'Daily Egg Collection Logs'),
+                  Tab(icon: Icon(Icons.inventory_rounded, size: 18), text: 'Feed & Silo Management'),
                 ],
               ),
             ),
@@ -178,7 +330,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
 
             // Tab View Contents
             SizedBox(
-              height: 480,
+              height: 520,
               child: TabBarView(
                 controller: _tabController,
                 children: [
@@ -188,12 +340,287 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   _buildCommercialSalesTab(inv, isManager),
                   // Tab 3: Daily Egg Collection Logs
                   _buildDailyHarvestTab(inv),
+                  // Tab 4: Feed & Silo Management
+                  _buildFeedManagementTab(inv),
                 ],
               ),
             ),
           ],
         ),
       ),
+    ),
+  ],
+),
+);
+}
+
+  // 1. Egg Harvest Production Trend Bar Chart
+  Widget _buildHarvestTrendChart(InventoryProvider inv) {
+    final recentCollections = inv.eggCollections.take(7).toList().reversed.toList();
+    double maxEggs = 100.0;
+    for (final col in recentCollections) {
+      if (col.totalEggs.toDouble() > maxEggs) {
+        maxEggs = col.totalEggs.toDouble();
+      }
+    }
+    final computedMaxY = (((maxEggs * 1.25) / 50).ceil() * 50.0).clamp(100.0, 5000.0);
+    final yInterval = (computedMaxY / 4).clamp(25.0, 500.0);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppTheme.darkCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.darkCardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentAmber.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.bar_chart_rounded, color: AppTheme.accentAmber, size: 18),
+                  ),
+                  const SizedBox(width: 8),
+                  const Text(
+                    '7-Day Egg Harvest Yield',
+                    style: TextStyle(
+                      color: AppTheme.darkTextPrimary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
+                  ),
+                ],
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryEmerald.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: Text(
+                  'Avg: ${(inv.totalEggsCollected / (inv.eggCollections.isEmpty ? 1 : inv.eggCollections.length)).toStringAsFixed(0)} eggs/day',
+                  style: const TextStyle(color: AppTheme.primaryEmerald, fontSize: 11, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Daily collection volume from Coop Alpha nesting boxes',
+            style: TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
+          ),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 180,
+            child: recentCollections.isEmpty
+                ? const Center(child: Text('No harvest history recorded yet.', style: TextStyle(color: AppTheme.darkTextMuted)))
+                : ClipRect(
+                    child: BarChart(
+                      BarChartData(
+                        maxY: computedMaxY,
+                        barTouchData: BarTouchData(
+                          touchTooltipData: BarTouchTooltipData(
+                            getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                              final item = recentCollections[group.x.toInt()];
+                              return BarTooltipItem(
+                                '${DateFormat('dd MMM yyyy').format(item.date)}\nTotal: ${item.totalEggs} eggs\nGood: ${item.goodEggs} | Damaged: ${item.damagedEggs}',
+                                const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                              );
+                            },
+                          ),
+                        ),
+                        titlesData: FlTitlesData(
+                          show: true,
+                          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                          leftTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: 36,
+                              interval: yInterval,
+                              getTitlesWidget: (value, meta) {
+                                return Text(
+                                  '${value.toInt()}',
+                                  style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 9),
+                                );
+                              },
+                            ),
+                          ),
+                          bottomTitles: AxisTitles(
+                            sideTitles: SideTitles(
+                              showTitles: true,
+                              reservedSize: 24,
+                              getTitlesWidget: (value, meta) {
+                                final index = value.toInt();
+                                if (index < 0 || index >= recentCollections.length) return const SizedBox.shrink();
+                                final item = recentCollections[index];
+                                return Padding(
+                                  padding: const EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    DateFormat('d MMM').format(item.date),
+                                    style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 10, fontWeight: FontWeight.w600),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                        ),
+                        gridData: FlGridData(
+                          show: true,
+                          drawVerticalLine: false,
+                          getDrawingHorizontalLine: (value) => const FlLine(color: AppTheme.darkCardBorder, strokeWidth: 0.8),
+                        ),
+                        borderData: FlBorderData(show: false),
+                        barGroups: List.generate(recentCollections.length, (i) {
+                          final item = recentCollections[i];
+                          return BarChartGroupData(
+                            x: i,
+                            barRods: [
+                              BarChartRodData(
+                                toY: item.totalEggs.toDouble(),
+                                color: AppTheme.primaryTeal,
+                                width: 18,
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                              ),
+                            ],
+                          );
+                        }),
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // 2. Dual-Ledger Allocation Ratio Donut Chart
+  Widget _buildDualLedgerAllocationChart(InventoryProvider inv) {
+    final commercial = inv.totalCommercialEggsSold;
+    final infaq = inv.totalInfaqEggsDistributed;
+    final stock = inv.currentEggInventoryBalance > 0 ? inv.currentEggInventoryBalance : 0;
+    final total = commercial + infaq + stock;
+
+    final commPct = total > 0 ? ((commercial / total) * 100).toStringAsFixed(0) : '0';
+    final infaqPct = total > 0 ? ((infaq / total) * 100).toStringAsFixed(0) : '0';
+    final stockPct = total > 0 ? ((stock / total) * 100).toStringAsFixed(0) : '0';
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppTheme.darkCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.darkCardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppTheme.purpleInfaq.withOpacity(0.15),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.pie_chart_rounded, color: AppTheme.purpleInfaq, size: 18),
+              ),
+              const SizedBox(width: 8),
+              const Text(
+                'Dual-Ledger Allocation Split',
+                style: TextStyle(
+                  color: AppTheme.darkTextPrimary,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 14,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Proportion of harvest allocated to Sales, Infaq & Reserve',
+            style: TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            height: 150,
+            child: total == 0
+                ? const Center(child: Text('No distribution records.', style: TextStyle(color: AppTheme.darkTextMuted)))
+                : Row(
+                    children: [
+                      Expanded(
+                        child: PieChart(
+                          PieChartData(
+                            sectionsSpace: 2,
+                            centerSpaceRadius: 36,
+                            sections: [
+                              PieChartSectionData(
+                                color: AppTheme.primaryEmerald,
+                                value: commercial.toDouble(),
+                                title: '$commPct%',
+                                radius: 30,
+                                titleStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
+                              PieChartSectionData(
+                                color: AppTheme.purpleInfaq,
+                                value: infaq.toDouble(),
+                                title: '$infaqPct%',
+                                radius: 30,
+                                titleStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
+                              PieChartSectionData(
+                                color: AppTheme.infoSky,
+                                value: stock.toDouble(),
+                                title: '$stockPct%',
+                                radius: 30,
+                                titleStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildLegendRow('Commercial Wholesale', '$commercial ($commPct%)', AppTheme.primaryEmerald),
+                          const SizedBox(height: 8),
+                          _buildLegendRow('Charity / Infaq', '$infaq ($infaqPct%)', AppTheme.purpleInfaq),
+                          const SizedBox(height: 8),
+                          _buildLegendRow('Coop Stock Balance', '$stock ($stockPct%)', AppTheme.infoSky),
+                        ],
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildLegendRow(String label, String value, Color color) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 10, height: 10, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 8),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(label, style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 10, fontWeight: FontWeight.w600)),
+            Text(value, style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ],
     );
   }
 
@@ -205,7 +632,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     required Color color,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: AppTheme.darkCard,
         borderRadius: BorderRadius.circular(16),
@@ -218,15 +645,18 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                title,
-                style: const TextStyle(
-                  color: AppTheme.darkTextSecondary,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppTheme.darkTextSecondary,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              Icon(icon, color: color, size: 20),
+              Icon(icon, color: color, size: 18),
             ],
           ),
           Column(
@@ -236,19 +666,20 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 value,
                 style: const TextStyle(
                   color: AppTheme.darkTextPrimary,
-                  fontSize: 22,
+                  fontSize: 20,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
                 ),
               ),
-              const SizedBox(height: 3),
+              const SizedBox(height: 2),
               Text(
                 subtitle,
                 style: TextStyle(
                   color: color,
-                  fontSize: 11,
+                  fontSize: 10,
                   fontWeight: FontWeight.w600,
                 ),
+                overflow: TextOverflow.ellipsis,
               ),
             ],
           ),
@@ -257,7 +688,19 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     );
   }
 
+  // Tab 1: Charity Infaq Ledger
   Widget _buildInfaqLedgerTab(InventoryProvider inv) {
+    final list = inv.infaqDistributions.where((item) {
+      if (_searchQuery.isEmpty) return true;
+      return item.beneficiaryName.toLowerCase().contains(_searchQuery) ||
+          item.beneficiaryCategory.toLowerCase().contains(_searchQuery) ||
+          (item.notes?.toLowerCase().contains(_searchQuery) ?? false);
+    }).toList();
+
+    if (list.isEmpty) {
+      return _buildEmptyState('No charity infaq records matching your search.');
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.darkCard,
@@ -266,10 +709,10 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       ),
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: inv.infaqDistributions.length,
+        itemCount: list.length,
         separatorBuilder: (_, __) => const Divider(color: AppTheme.darkCardBorder, height: 1),
         itemBuilder: (context, index) {
-          final item = inv.infaqDistributions[index];
+          final item = list[index];
           return ListTile(
             contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
             leading: Container(
@@ -278,16 +721,19 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 color: AppTheme.purpleInfaq.withOpacity(0.15),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(Icons.favorite_rounded, color: AppTheme.purpleInfaq, size: 22),
+              child: const Icon(Icons.volunteer_activism_rounded, color: AppTheme.purpleInfaq, size: 22),
             ),
             title: Row(
               children: [
-                Text(
-                  item.beneficiaryName,
-                  style: const TextStyle(
-                    color: AppTheme.darkTextPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
+                Expanded(
+                  child: Text(
+                    item.beneficiaryName,
+                    style: const TextStyle(
+                      color: AppTheme.darkTextPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -339,7 +785,19 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     );
   }
 
+  // Tab 2: Commercial Sales Ledger
   Widget _buildCommercialSalesTab(InventoryProvider inv, bool isManager) {
+    final list = inv.commercialSales.where((item) {
+      if (_searchQuery.isEmpty) return true;
+      return item.buyerName.toLowerCase().contains(_searchQuery) ||
+          item.invoiceNo.toLowerCase().contains(_searchQuery) ||
+          item.paymentStatus.toLowerCase().contains(_searchQuery);
+    }).toList();
+
+    if (list.isEmpty) {
+      return _buildEmptyState('No commercial sales records matching your search.');
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.darkCard,
@@ -348,10 +806,10 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       ),
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: inv.commercialSales.length,
+        itemCount: list.length,
         separatorBuilder: (_, __) => const Divider(color: AppTheme.darkCardBorder, height: 1),
         itemBuilder: (context, index) {
-          final item = inv.commercialSales[index];
+          final item = list[index];
           return ListTile(
             contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
             leading: Container(
@@ -364,12 +822,15 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
             ),
             title: Row(
               children: [
-                Text(
-                  item.buyerName,
-                  style: const TextStyle(
-                    color: AppTheme.darkTextPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
+                Expanded(
+                  child: Text(
+                    item.buyerName,
+                    style: const TextStyle(
+                      color: AppTheme.darkTextPrimary,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -428,7 +889,18 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     );
   }
 
+  // Tab 3: Daily Egg Collection Logs
   Widget _buildDailyHarvestTab(InventoryProvider inv) {
+    final list = inv.eggCollections.where((item) {
+      if (_searchQuery.isEmpty) return true;
+      return item.loggedBy.toLowerCase().contains(_searchQuery) ||
+          (item.notes?.toLowerCase().contains(_searchQuery) ?? false);
+    }).toList();
+
+    if (list.isEmpty) {
+      return _buildEmptyState('No harvest logs matching your search.');
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.darkCard,
@@ -437,10 +909,12 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
       ),
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: inv.eggCollections.length,
+        itemCount: list.length,
         separatorBuilder: (_, __) => const Divider(color: AppTheme.darkCardBorder, height: 1),
         itemBuilder: (context, index) {
-          final item = inv.eggCollections[index];
+          final item = list[index];
+          final qualityRate = item.totalEggs > 0 ? ((item.goodEggs / item.totalEggs) * 100).toStringAsFixed(1) : '100.0';
+
           return ListTile(
             contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
             leading: Container(
@@ -451,13 +925,29 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
               ),
               child: const Icon(Icons.egg_alt_rounded, color: AppTheme.accentAmber, size: 22),
             ),
-            title: Text(
-              '${DateFormat('EEEE, dd MMM yyyy').format(item.date)}',
-              style: const TextStyle(
-                color: AppTheme.darkTextPrimary,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
-              ),
+            title: Row(
+              children: [
+                Text(
+                  DateFormat('EEEE, dd MMM yyyy').format(item.date),
+                  style: const TextStyle(
+                    color: AppTheme.darkTextPrimary,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryTeal.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    '$qualityRate% Grade A/B',
+                    style: const TextStyle(color: AppTheme.primaryTeal, fontSize: 10, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ],
             ),
             subtitle: Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -490,6 +980,272 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
             ),
           );
         },
+      ),
+    );
+  }
+
+  // Tab 4: Feed & Silo Management
+  Widget _buildFeedManagementTab(InventoryProvider inv) {
+    const flockSize = 450;
+    const dailyPerDuckKg = 0.160;
+    final dailyTotalBurn = (flockSize * dailyPerDuckKg).toStringAsFixed(1);
+    final daysLeft = inv.daysFeedRemaining;
+    final depletionDate = inv.estimatedFeedDepletionDate;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.darkCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.darkCardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Feed Silo & Nutrition Reserve',
+                    style: TextStyle(
+                      color: AppTheme.darkTextPrimary,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Burn rate calculation: 450 Khaki Campbell Ducks × 160g/day = $dailyTotalBurn kg/day',
+                    style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 12),
+                  ),
+                ],
+              ),
+              ElevatedButton.icon(
+                icon: const Icon(Icons.add_rounded, size: 16),
+                label: const Text('Add Feed Sacks'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.accentAmber,
+                  foregroundColor: Colors.black,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                ),
+                onPressed: () => _showRestockFeedDialog(context, inv),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Silo Level Gauge
+          LinearProgressIndicator(
+            value: (inv.currentFeedStockKg / 500.0).clamp(0.0, 1.0),
+            backgroundColor: AppTheme.darkBg,
+            valueColor: AlwaysStoppedAnimation<Color>(
+              daysLeft < 3 ? AppTheme.dangerRose : AppTheme.duckYellow,
+            ),
+            minHeight: 12,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Current Stock: ${inv.currentFeedStockKg.toStringAsFixed(1)} kg / 500 kg capacity',
+                style: const TextStyle(color: AppTheme.darkTextPrimary, fontWeight: FontWeight.w700, fontSize: 12),
+              ),
+              Text(
+                '${((inv.currentFeedStockKg / 500.0) * 100).toStringAsFixed(0)}% Capacity',
+                style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 12),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+
+          // 3 Metric Cards for Silo
+          Row(
+            children: [
+              Expanded(
+                child: _buildFeedInfoCard(
+                  title: 'Daily Consumption',
+                  value: '$dailyTotalBurn kg',
+                  detail: 'Automated feeder logic',
+                  icon: Icons.speed_rounded,
+                  color: AppTheme.infoSky,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildFeedInfoCard(
+                  title: 'Days Remaining',
+                  value: '$daysLeft Days',
+                  detail: daysLeft < 3 ? 'CRITICAL LOW STOCK' : 'Healthy inventory buffer',
+                  icon: Icons.hourglass_bottom_rounded,
+                  color: daysLeft < 3 ? AppTheme.dangerRose : AppTheme.primaryEmerald,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _buildFeedInfoCard(
+                  title: 'Est. Depletion Date',
+                  value: DateFormat('dd MMM yyyy').format(depletionDate),
+                  detail: 'Target restock before zero',
+                  icon: Icons.calendar_today_rounded,
+                  color: AppTheme.accentAmber,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+
+          // Quick Sacks Buttons
+          const Text(
+            'Quick Restock Action (+ Sacks):',
+            style: TextStyle(color: AppTheme.darkTextSecondary, fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            children: [
+              ActionChip(
+                backgroundColor: AppTheme.darkBg,
+                avatar: const Icon(Icons.add_circle_outline_rounded, size: 16, color: AppTheme.accentAmber),
+                label: const Text('+ 50 kg (1 Sack)', style: TextStyle(color: AppTheme.darkTextPrimary, fontSize: 12)),
+                onPressed: () {
+                  inv.restockFeed(50.0);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Added 50 kg feed stock to Silo Alpha.'), backgroundColor: AppTheme.primaryEmerald),
+                  );
+                },
+              ),
+              ActionChip(
+                backgroundColor: AppTheme.darkBg,
+                avatar: const Icon(Icons.add_circle_outline_rounded, size: 16, color: AppTheme.accentAmber),
+                label: const Text('+ 100 kg (2 Sacks)', style: TextStyle(color: AppTheme.darkTextPrimary, fontSize: 12)),
+                onPressed: () {
+                  inv.restockFeed(100.0);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Added 100 kg feed stock to Silo Alpha.'), backgroundColor: AppTheme.primaryEmerald),
+                  );
+                },
+              ),
+              ActionChip(
+                backgroundColor: AppTheme.darkBg,
+                avatar: const Icon(Icons.add_circle_outline_rounded, size: 16, color: AppTheme.accentAmber),
+                label: const Text('+ 250 kg (Wholesale Pallet)', style: TextStyle(color: AppTheme.darkTextPrimary, fontSize: 12)),
+                onPressed: () {
+                  inv.restockFeed(250.0);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Added 250 kg feed stock to Silo Alpha.'), backgroundColor: AppTheme.primaryEmerald),
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFeedInfoCard({
+    required String title,
+    required String value,
+    required String detail,
+    required IconData icon,
+    required Color color,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppTheme.darkBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppTheme.darkCardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(title, style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11)),
+              Icon(icon, color: color, size: 16),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(value, style: TextStyle(color: color, fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 4),
+          Text(detail, style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 10)),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(String message) {
+    return Container(
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppTheme.darkCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.darkCardBorder),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.search_off_rounded, size: 40, color: AppTheme.darkTextMuted),
+          const SizedBox(height: 10),
+          Text(message, style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 13)),
+        ],
+      ),
+    );
+  }
+
+  // Dialogs
+  void _showRestockFeedDialog(BuildContext context, InventoryProvider inv) {
+    final qtyCtrl = TextEditingController(text: '100');
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.darkCard,
+        title: const Text('Restock Feed Silo', style: TextStyle(color: AppTheme.darkTextPrimary)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter additional feed weight in Kilograms (kg):',
+              style: TextStyle(color: AppTheme.darkTextSecondary, fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: qtyCtrl,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              style: const TextStyle(color: AppTheme.darkTextPrimary),
+              decoration: const InputDecoration(
+                labelText: 'Feed Added (kg)',
+                suffixText: 'kg',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.accentAmber, foregroundColor: Colors.black),
+            onPressed: () {
+              final val = double.tryParse(qtyCtrl.text) ?? 0.0;
+              if (val > 0) {
+                inv.restockFeed(val);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text('Restocked $val kg of feed into Silo Alpha.'), backgroundColor: AppTheme.primaryEmerald),
+                );
+              }
+              Navigator.pop(ctx);
+            },
+            child: const Text('Confirm Restock'),
+          ),
+        ],
       ),
     );
   }
@@ -531,6 +1287,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryEmerald),
             onPressed: () {
               final good = int.tryParse(goodCtrl.text) ?? 0;
               final damaged = int.tryParse(damagedCtrl.text) ?? 0;
@@ -586,6 +1343,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryTeal),
             onPressed: () {
               final qty = int.tryParse(qtyCtrl.text) ?? 0;
               final price = double.tryParse(priceCtrl.text) ?? 0.50;

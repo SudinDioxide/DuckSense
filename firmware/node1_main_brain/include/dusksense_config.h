@@ -30,6 +30,6 @@
 // WiFi & Firebase Settings
 #define WIFI_SSID            "DUSKSENSE_COOP_WIFI"
 #define WIFI_PASSWORD        "DuckProtection2026"
-#define FIREBASE_API_KEY     "AIzaSyDemoDummyApiKeyForDuskSense"
+#define FIREBASE_API_KEY     "AIzaSyAHmQAxCuxNPFzJZMrnMR7pGguErtiSs5w"
 #define FIREBASE_DATABASE_URL "https://ducksense-app-default-rtdb.asia-southeast1.firebasedatabase.app"
 #define COOP_ID              "coop_alpha"

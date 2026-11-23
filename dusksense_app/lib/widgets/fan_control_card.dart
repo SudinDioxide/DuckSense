@@ -252,7 +252,7 @@ class FanControlCard extends StatelessWidget {
                         coop.triggerTestHazard();
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('⚠️ Hazard Ammonia spike injected: Automated fan triggered!'),
+                            content: Text('Ammonia threshold exceeded: Automated ventilation activated.'),
                             backgroundColor: AppTheme.accentAmber,
                           ),
                         );
@@ -269,7 +269,7 @@ class FanControlCard extends StatelessWidget {
                         coop.triggerTestPredator();
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('🚨 Edge AI Predator anomaly triggered: Siren activated!'),
+                            content: Text('Acoustic predator anomaly detected: Siren activated.'),
                             backgroundColor: AppTheme.dangerRose,
                           ),
                         );

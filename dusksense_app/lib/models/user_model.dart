@@ -10,6 +10,10 @@ class AppUser {
   final UserRole role;
   final String? assignedCoopId;
   final String? photoUrl;
+  final String? phone;
+  final String? biodata;
+  final String? staffId;
+  final DateTime? createdAt;
 
   AppUser({
     required this.uid,
@@ -18,6 +22,10 @@ class AppUser {
     required this.role,
     this.assignedCoopId,
     this.photoUrl,
+    this.phone,
+    this.biodata,
+    this.staffId,
+    this.createdAt,
   });
 
   bool get isManager => role == UserRole.farmManager;
@@ -27,6 +35,11 @@ class AppUser {
 
   factory AppUser.fromMap(Map<String, dynamic> map, String uid) {
     final roleStr = map['role'] as String? ?? 'caretaker';
+    DateTime? created;
+    if (map['created_at'] != null) {
+      created = DateTime.tryParse(map['created_at'].toString());
+    }
+
     return AppUser(
       uid: uid,
       email: map['email'] as String? ?? '',
@@ -34,6 +47,10 @@ class AppUser {
       role: roleStr == 'farm_manager' ? UserRole.farmManager : UserRole.caretaker,
       assignedCoopId: map['assigned_coop_id'] as String? ?? 'coop_alpha',
       photoUrl: map['photo_url'] as String?,
+      phone: map['phone'] as String? ?? '',
+      biodata: map['biodata'] as String? ?? map['notes'] as String? ?? '',
+      staffId: map['staff_id'] as String? ?? 'DS-STF',
+      createdAt: created,
     );
   }
 
@@ -45,6 +62,34 @@ class AppUser {
       'role': role == UserRole.farmManager ? 'farm_manager' : 'caretaker',
       'assigned_coop_id': assignedCoopId ?? 'coop_alpha',
       'photo_url': photoUrl,
+      'phone': phone,
+      'biodata': biodata,
+      'staff_id': staffId,
+      'created_at': createdAt?.toIso8601String() ?? DateTime.now().toIso8601String(),
     };
+  }
+
+  AppUser copyWith({
+    String? displayName,
+    String? email,
+    UserRole? role,
+    String? assignedCoopId,
+    String? photoUrl,
+    String? phone,
+    String? biodata,
+    String? staffId,
+  }) {
+    return AppUser(
+      uid: uid,
+      email: email ?? this.email,
+      displayName: displayName ?? this.displayName,
+      role: role ?? this.role,
+      assignedCoopId: assignedCoopId ?? this.assignedCoopId,
+      photoUrl: photoUrl ?? this.photoUrl,
+      phone: phone ?? this.phone,
+      biodata: biodata ?? this.biodata,
+      staffId: staffId ?? this.staffId,
+      createdAt: createdAt,
+    );
   }
 }

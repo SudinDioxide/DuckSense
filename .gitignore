@@ -24,3 +24,6 @@ dusksense_app/devtools_options.yaml
 .DS_Store
 Thumbs.db
 *.log
+
+# Cloned External Repos
+tools/wild_echo_ai/

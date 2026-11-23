@@ -9,6 +9,8 @@ import 'dashboard/dashboard_screen.dart';
 import 'inventory/inventory_screen.dart';
 import 'analytics/analytics_screen.dart';
 import 'alerts/alerts_screen.dart';
+import 'staff/staff_management_screen.dart';
+import 'camera/live_video_screen.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -20,40 +22,51 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
 
-  final List<Widget> _screens = const [
-    DashboardScreen(),
-    InventoryScreen(),
-    AnalyticsScreen(),
-    AlertsScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final coop = context.watch<CoopProvider>();
-    final user = auth.currentUser;
+    final isManager = auth.isFarmManager;
     final unacknowledgedAlerts = coop.alerts.where((a) => !a.acknowledged).length;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= 850;
 
+        // Screens list adapts based on Role and Device (Dual-Ledger Inventory is desktop-only)
+        final screens = [
+          const DashboardScreen(),
+          if (isManager) const StaffManagementScreen(),
+          if (isDesktop) const InventoryScreen(),
+          const AnalyticsScreen(),
+          const AlertsScreen(),
+        ];
+
+        final safeIndex = _currentIndex >= screens.length ? 0 : _currentIndex;
+
         return Scaffold(
           backgroundColor: AppTheme.darkBg,
           appBar: AppBar(
-            backgroundColor: AppTheme.darkBg,
+            backgroundColor: const Color(0xFF141A27),
             elevation: 0,
+            bottom: const PreferredSize(
+              preferredSize: Size.fromHeight(1),
+              child: Divider(height: 1, color: Color(0xFF26334D)),
+            ),
+            titleSpacing: isDesktop ? 16 : 12,
             title: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
+                // Official Logo Badge
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
                     boxShadow: [
                       BoxShadow(
-                        color: AppTheme.duckYellow.withValues(alpha: 0.25),
-                        blurRadius: 12,
+                        color: AppTheme.duckYellow.withValues(alpha: 0.35),
+                        blurRadius: 8,
                         spreadRadius: 1,
                       ),
                     ],
@@ -65,79 +78,110 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     errorBuilder: (context, error, stackTrace) => const AppLogo(height: 22),
                   ),
                 ),
-                const SizedBox(width: 12),
-                const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'DuckSense',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: AppTheme.darkTextPrimary,
-                        letterSpacing: -0.3,
-                      ),
-                    ),
-                    Text(
-                      'IoT Duck Coop & Charity Infaq System',
-                      style: TextStyle(fontSize: 10, color: AppTheme.darkTextMuted),
-                    ),
-                  ],
-                ),
+                if (isDesktop) ...[
+                  const SizedBox(width: 10),
+                  const Text(
+                    '• IoT Duck Coop & Charity Infaq System',
+                    style: TextStyle(fontSize: 11, color: AppTheme.darkTextMuted),
+                  ),
+                ],
               ],
             ),
             actions: [
-              // Role Switcher & User Pill
-              Container(
-                margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppTheme.darkCard,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: AppTheme.darkCardBorder),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      auth.isFarmManager ? Icons.admin_panel_settings_rounded : Icons.engineering_rounded,
-                      color: auth.isFarmManager ? AppTheme.primaryTeal : AppTheme.accentAmber,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      user?.roleDisplayName ?? 'User',
-                      style: TextStyle(
-                        color: auth.isFarmManager ? AppTheme.primaryTeal : AppTheme.accentAmber,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    PopupMenuButton<UserRole>(
-                      tooltip: 'Switch Demo Role',
-                      icon: const Icon(Icons.swap_horiz_rounded, size: 16, color: AppTheme.darkTextMuted),
-                      padding: EdgeInsets.zero,
-                      onSelected: (role) {
-                        auth.switchRole(role);
-                      },
-                      itemBuilder: (ctx) => [
-                        const PopupMenuItem(
-                          value: UserRole.farmManager,
-                          child: Text('Switch to Farm Manager (Admin)'),
-                        ),
-                        const PopupMenuItem(
-                          value: UserRole.caretaker,
-                          child: Text('Switch to Caretaker (Field Staff)'),
-                        ),
+              // User Role Dropdown Pill
+              PopupMenuButton<UserRole>(
+                tooltip: 'Switch Role',
+                onSelected: (role) => auth.switchRole(role),
+                itemBuilder: (ctx) => const [
+                  PopupMenuItem(
+                    value: UserRole.farmManager,
+                    child: Row(
+                      children: [
+                        Icon(Icons.admin_panel_settings_rounded, color: AppTheme.primaryTeal, size: 18),
+                        SizedBox(width: 8),
+                        Text('Farm Manager (Admin)', style: TextStyle(fontWeight: FontWeight.w600)),
                       ],
                     ),
-                  ],
+                  ),
+                  PopupMenuItem(
+                    value: UserRole.caretaker,
+                    child: Row(
+                      children: [
+                        Icon(Icons.engineering_rounded, color: AppTheme.duckYellow, size: 18),
+                        SizedBox(width: 8),
+                        Text('Caretaker (Field Staff)', style: TextStyle(fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ),
+                ],
+                child: Container(
+                  margin: const EdgeInsets.symmetric(vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.duckYellow.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.45)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        auth.isFarmManager ? Icons.admin_panel_settings_rounded : Icons.engineering_rounded,
+                        color: AppTheme.duckYellow,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        auth.isFarmManager ? 'Manager' : 'Caretaker',
+                        style: const TextStyle(
+                          color: AppTheme.duckYellow,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const Icon(Icons.arrow_drop_down, color: AppTheme.duckYellow, size: 16),
+                    ],
+                  ),
                 ),
               ),
 
+              // Dedicated Live Camera Feed Shortcut
               IconButton(
-                icon: const Icon(Icons.logout_rounded, color: AppTheme.darkTextMuted, size: 20),
+                icon: const Icon(Icons.videocam_rounded, color: AppTheme.duckYellow, size: 21),
+                tooltip: 'Dedicated Live Video Stream (ESP32-CAM)',
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                constraints: const BoxConstraints(),
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LiveVideoScreen()),
+                  );
+                },
+              ),
+              const SizedBox(width: 4),
+
+              // Staff Management Shortcut Icon (Manager Only)
+              if (isManager)
+                IconButton(
+                  icon: const Icon(Icons.person_add_alt_1_rounded, color: AppTheme.duckYellow, size: 19),
+                  tooltip: 'Register Staff & Employee Directory',
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  constraints: const BoxConstraints(),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const StaffManagementScreen(openRegisterImmediately: true)),
+                    );
+                  },
+                ),
+              const SizedBox(width: 4),
+
+              // Logout Button
+              IconButton(
+                icon: const Icon(Icons.logout_rounded, color: AppTheme.darkTextMuted, size: 18),
                 tooltip: 'Logout',
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                constraints: const BoxConstraints(),
                 onPressed: () => auth.logout(),
               ),
               const SizedBox(width: 8),
@@ -146,107 +190,130 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           body: Row(
             children: [
               if (isDesktop)
-                NavigationRail(
-                  selectedIndex: _currentIndex,
-                  backgroundColor: AppTheme.darkBg,
-                  labelType: NavigationRailLabelType.all,
-                  selectedLabelTextStyle: const TextStyle(
-                    color: AppTheme.primaryTeal,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 11,
+                Container(
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF141A27),
+                    border: Border(
+                      right: BorderSide(color: Color(0xFF26334D)),
+                    ),
                   ),
-                  unselectedLabelTextStyle: const TextStyle(
-                    color: AppTheme.darkTextMuted,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 11,
+                  child: NavigationRail(
+                    selectedIndex: safeIndex,
+                    backgroundColor: Colors.transparent,
+                    labelType: NavigationRailLabelType.all,
+                    selectedLabelTextStyle: const TextStyle(
+                      color: AppTheme.duckYellow,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                    ),
+                    unselectedLabelTextStyle: const TextStyle(
+                      color: AppTheme.darkTextMuted,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 11,
+                    ),
+                    indicatorColor: AppTheme.duckYellow.withValues(alpha: 0.25),
+                    onDestinationSelected: (index) {
+                      setState(() {
+                        _currentIndex = index;
+                      });
+                    },
+                    destinations: [
+                      const NavigationRailDestination(
+                        icon: Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home_rounded, color: AppTheme.duckYellow),
+                        label: Text('Coop'),
+                      ),
+                      if (isManager)
+                        const NavigationRailDestination(
+                          icon: Icon(Icons.people_outline_rounded),
+                          selectedIcon: Icon(Icons.people_rounded, color: AppTheme.duckYellow),
+                          label: Text('Staff'),
+                        ),
+                      const NavigationRailDestination(
+                        icon: Icon(Icons.egg_outlined),
+                        selectedIcon: Icon(Icons.egg_rounded, color: AppTheme.duckYellow),
+                        label: Text('Dual-Ledger'),
+                      ),
+                      const NavigationRailDestination(
+                        icon: Icon(Icons.bar_chart_rounded),
+                        selectedIcon: Icon(Icons.bar_chart_rounded, color: AppTheme.duckYellow),
+                        label: Text('Analytics'),
+                      ),
+                      NavigationRailDestination(
+                        icon: Badge(
+                          isLabelVisible: unacknowledgedAlerts > 0,
+                          label: Text('$unacknowledgedAlerts'),
+                          backgroundColor: AppTheme.dangerRose,
+                          child: const Icon(Icons.notifications_outlined),
+                        ),
+                        selectedIcon: Badge(
+                          isLabelVisible: unacknowledgedAlerts > 0,
+                          label: Text('$unacknowledgedAlerts'),
+                          backgroundColor: AppTheme.dangerRose,
+                          child: const Icon(Icons.notifications_rounded, color: AppTheme.duckYellow),
+                        ),
+                        label: const Text('Alerts'),
+                      ),
+                    ],
                   ),
-                  indicatorColor: AppTheme.duckYellow.withValues(alpha: 0.2),
-                  onDestinationSelected: (index) {
-                    setState(() {
-                      _currentIndex = index;
-                    });
-                  },
-                  destinations: [
-                    const NavigationRailDestination(
-                      icon: Icon(Icons.dashboard_outlined),
-                      selectedIcon: Icon(Icons.dashboard_rounded, color: AppTheme.duckYellow),
-                      label: Text('Dashboard'),
-                    ),
-                    const NavigationRailDestination(
-                      icon: Icon(Icons.volunteer_activism_outlined),
-                      selectedIcon: Icon(Icons.volunteer_activism_rounded, color: AppTheme.duckYellow),
-                      label: Text('Dual-Ledger'),
-                    ),
-                    const NavigationRailDestination(
-                      icon: Icon(Icons.analytics_outlined),
-                      selectedIcon: Icon(Icons.analytics_rounded, color: AppTheme.duckYellow),
-                      label: Text('Analytics'),
-                    ),
-                    NavigationRailDestination(
-                      icon: Badge(
-                        isLabelVisible: unacknowledgedAlerts > 0,
-                        label: Text('$unacknowledgedAlerts'),
-                        backgroundColor: AppTheme.dangerRose,
-                        child: const Icon(Icons.notifications_outlined),
-                      ),
-                      selectedIcon: Badge(
-                        isLabelVisible: unacknowledgedAlerts > 0,
-                        label: Text('$unacknowledgedAlerts'),
-                        backgroundColor: AppTheme.dangerRose,
-                        child: const Icon(Icons.notifications_rounded, color: AppTheme.duckYellow),
-                      ),
-                      label: const Text('Alerts'),
-                    ),
-                  ],
                 ),
               Expanded(
-                child: _screens[_currentIndex],
+                child: screens[safeIndex],
               ),
             ],
           ),
           bottomNavigationBar: isDesktop
               ? null
-              : NavigationBar(
-                  selectedIndex: _currentIndex,
-                  backgroundColor: AppTheme.darkCard,
-                  indicatorColor: AppTheme.duckYellow.withValues(alpha: 0.2),
-                  onDestinationSelected: (index) {
-                    setState(() {
-                      _currentIndex = index;
-                    });
-                  },
-                  destinations: [
-                    const NavigationDestination(
-                      icon: Icon(Icons.dashboard_outlined),
-                      selectedIcon: Icon(Icons.dashboard_rounded, color: AppTheme.duckYellow),
-                      label: 'Dashboard',
-                    ),
-                    const NavigationDestination(
-                      icon: Icon(Icons.volunteer_activism_outlined),
-                      selectedIcon: Icon(Icons.volunteer_activism_rounded, color: AppTheme.duckYellow),
-                      label: 'Dual Ledger',
-                    ),
-                    const NavigationDestination(
-                      icon: Icon(Icons.analytics_outlined),
-                      selectedIcon: Icon(Icons.analytics_rounded, color: AppTheme.duckYellow),
-                      label: 'Analytics',
-                    ),
-                    NavigationDestination(
-                      icon: Badge(
-                        isLabelVisible: unacknowledgedAlerts > 0,
-                        label: Text('$unacknowledgedAlerts'),
-                        backgroundColor: AppTheme.dangerRose,
-                        child: const Icon(Icons.notifications_outlined),
+              : Container(
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF141A27),
+                    border: Border(top: BorderSide(color: Color(0xFF26334D))),
+                  ),
+                  child: NavigationBar(
+                    selectedIndex: safeIndex,
+                    backgroundColor: Colors.transparent,
+                    indicatorColor: AppTheme.duckYellow.withValues(alpha: 0.25),
+                    height: 64,
+                    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+                    onDestinationSelected: (index) {
+                      setState(() {
+                        _currentIndex = index;
+                      });
+                    },
+                    destinations: [
+                      const NavigationDestination(
+                        icon: Icon(Icons.home_outlined, size: 20),
+                        selectedIcon: Icon(Icons.home_rounded, color: AppTheme.duckYellow, size: 22),
+                        label: 'Coop',
                       ),
-                      selectedIcon: Badge(
-                        isLabelVisible: unacknowledgedAlerts > 0,
-                        label: Text('$unacknowledgedAlerts'),
-                        backgroundColor: AppTheme.dangerRose,
-                        child: const Icon(Icons.notifications_rounded, color: AppTheme.duckYellow),
+                      if (isManager)
+                        const NavigationDestination(
+                          icon: Icon(Icons.people_outline_rounded, size: 20),
+                          selectedIcon: Icon(Icons.people_rounded, color: AppTheme.duckYellow, size: 22),
+                          label: 'Staff',
+                        ),
+                      const NavigationDestination(
+                        icon: Icon(Icons.bar_chart_rounded, size: 20),
+                        selectedIcon: Icon(Icons.bar_chart_rounded, color: AppTheme.duckYellow, size: 22),
+                        label: 'Analytics',
                       ),
-                      label: 'Alerts',
-                    ),
-                  ],
+                      NavigationDestination(
+                        icon: Badge(
+                          isLabelVisible: unacknowledgedAlerts > 0,
+                          label: Text('$unacknowledgedAlerts'),
+                          backgroundColor: AppTheme.dangerRose,
+                          child: const Icon(Icons.notifications_outlined, size: 20),
+                        ),
+                        selectedIcon: Badge(
+                          isLabelVisible: unacknowledgedAlerts > 0,
+                          label: Text('$unacknowledgedAlerts'),
+                          backgroundColor: AppTheme.dangerRose,
+                          child: const Icon(Icons.notifications_rounded, color: AppTheme.duckYellow, size: 22),
+                        ),
+                        label: 'Alerts',
+                      ),
+                    ],
+                  ),
                 ),
         );
       },

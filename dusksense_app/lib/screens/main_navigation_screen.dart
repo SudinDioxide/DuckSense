@@ -7,7 +7,6 @@ import '../../theme/app_theme.dart';
 import '../widgets/app_logo.dart';
 import 'dashboard/dashboard_screen.dart';
 import 'inventory/inventory_screen.dart';
-import 'analytics/analytics_screen.dart';
 import 'alerts/alerts_screen.dart';
 import 'staff/staff_management_screen.dart';
 import 'camera/live_video_screen.dart';
@@ -38,7 +37,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           const DashboardScreen(),
           if (isManager) const StaffManagementScreen(),
           if (isDesktop) const InventoryScreen(),
-          const AnalyticsScreen(),
           const AlertsScreen(),
         ];
 
@@ -234,11 +232,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         selectedIcon: Icon(Icons.egg_rounded, color: AppTheme.duckYellow),
                         label: Text('Dual-Ledger'),
                       ),
-                      const NavigationRailDestination(
-                        icon: Icon(Icons.bar_chart_rounded),
-                        selectedIcon: Icon(Icons.bar_chart_rounded, color: AppTheme.duckYellow),
-                        label: Text('Analytics'),
-                      ),
                       NavigationRailDestination(
                         icon: Badge(
                           isLabelVisible: unacknowledgedAlerts > 0,
@@ -292,11 +285,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           selectedIcon: Icon(Icons.people_rounded, color: AppTheme.duckYellow, size: 22),
                           label: 'Staff',
                         ),
-                      const NavigationDestination(
-                        icon: Icon(Icons.bar_chart_rounded, size: 20),
-                        selectedIcon: Icon(Icons.bar_chart_rounded, color: AppTheme.duckYellow, size: 22),
-                        label: 'Analytics',
-                      ),
                       NavigationDestination(
                         icon: Badge(
                           isLabelVisible: unacknowledgedAlerts > 0,

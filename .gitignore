@@ -16,6 +16,7 @@ simulation/node_modules/
 .flutter-plugins-dependencies
 .pub/
 .pub-cache/
+_flutter/
 dusksense_app/build/
 dusksense_app/.dart_tool/
 dusksense_app/devtools_options.yaml

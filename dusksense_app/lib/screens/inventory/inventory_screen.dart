@@ -352,28 +352,32 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
               ),
             ),
             const SizedBox(width: 14),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Dual-Ledger Inventory & Infaq',
-                  style: TextStyle(
-                    color: AppTheme.darkTextPrimary,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.5,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Dual-Ledger Inventory & Infaq',
+                    style: TextStyle(
+                      color: AppTheme.darkTextPrimary,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.5,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  'Commercial Sales vs. NGO Charity Infaq (${auth.currentUser?.roleDisplayName ?? "Farm Manager"})',
-                  style: const TextStyle(
-                    color: AppTheme.darkTextSecondary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                  const SizedBox(height: 3),
+                  Text(
+                    'Commercial Sales vs. NGO Charity Infaq (${auth.currentUser?.roleDisplayName ?? "Farm Manager"})',
+                    style: const TextStyle(
+                      color: AppTheme.darkTextSecondary,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         );

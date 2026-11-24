@@ -77,49 +77,55 @@ class DashboardScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 14),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Text(
-                                'Coop Alpha Monitoring',
-                                style: TextStyle(
-                                  color: AppTheme.darkTextPrimary,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.5,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.duckYellow.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.4)),
-                                ),
-                                child: Text(
-                                  auth.currentUser?.roleDisplayName ?? 'Staff',
-                                  style: const TextStyle(
-                                    color: AppTheme.duckYellow,
-                                    fontSize: 10,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                const Text(
+                                  'Coop Alpha Monitoring',
+                                  style: TextStyle(
+                                    color: AppTheme.darkTextPrimary,
+                                    fontSize: 18,
                                     fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.5,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          const Text(
-                            '450 Khaki Campbell Flock • Edge AI & IoT Environmental Telemetry',
-                            style: TextStyle(
-                              color: AppTheme.darkTextSecondary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.duckYellow.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.4)),
+                                  ),
+                                  child: Text(
+                                    auth.currentUser?.roleDisplayName ?? 'Staff',
+                                    style: const TextStyle(
+                                      color: AppTheme.duckYellow,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 3),
+                            const Text(
+                              '450 Khaki Campbell Flock • Edge AI & IoT Environmental Telemetry',
+                              style: TextStyle(
+                                color: AppTheme.darkTextSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   );

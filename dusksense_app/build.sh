@@ -13,6 +13,6 @@ echo "=== [2/3] Getting Dependencies ==="
 flutter pub get
 
 echo "=== [3/3] Compiling Flutter Web ==="
-flutter build web --release
+flutter build web --release --no-tree-shake-icons
 
 echo "=== Build Complete ==="

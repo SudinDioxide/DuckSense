@@ -142,53 +142,59 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                           ],
                         ),
                         child: const Center(
-                          child: Icon(Icons.badge_rounded, color: Colors.black87, size: 22),
+                          child: Icon(Icons.people_alt_rounded, color: Colors.black87, size: 22),
                         ),
                       ),
                       const SizedBox(width: 14),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Text(
-                                'Staff & Employee Directory',
-                                style: TextStyle(
-                                  color: AppTheme.darkTextPrimary,
-                                  fontSize: 20,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.5,
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.duckYellow.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(8),
-                                  border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.4)),
-                                ),
-                                child: Text(
-                                  '${staffList.length} Active',
-                                  style: const TextStyle(
-                                    color: AppTheme.duckYellow,
-                                    fontSize: 10,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                const Text(
+                                  'Staff & Employee Directory',
+                                  style: TextStyle(
+                                    color: AppTheme.darkTextPrimary,
+                                    fontSize: 18,
                                     fontWeight: FontWeight.w800,
+                                    letterSpacing: -0.5,
                                   ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 3),
-                          const Text(
-                            'Role-Based Access Control (RBAC) & Cloud Firestore Registry',
-                            style: TextStyle(
-                              color: AppTheme.darkTextSecondary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.duckYellow.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.4)),
+                                  ),
+                                  child: Text(
+                                    '${staffList.length} Active',
+                                    style: const TextStyle(
+                                      color: AppTheme.duckYellow,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 3),
+                            const Text(
+                              'Role-Based Access Control (RBAC) & Cloud Firestore Registry',
+                              style: TextStyle(
+                                color: AppTheme.darkTextSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   );

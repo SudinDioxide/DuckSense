@@ -14,6 +14,6 @@ cd dusksense_app
 flutter pub get
 
 echo "=== [3/3] Compiling Flutter Web Release ==="
-flutter build web --release
+flutter build web --release --no-tree-shake-icons
 
 echo "=== Build Complete! Output in dusksense_app/build/web ==="

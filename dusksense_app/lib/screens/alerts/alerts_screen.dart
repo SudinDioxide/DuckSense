@@ -66,32 +66,36 @@ class AlertsScreen extends StatelessWidget {
                           ],
                         ),
                         child: const Center(
-                          child: Icon(Icons.notifications_active_rounded, color: Colors.white, size: 22),
+                          child: Icon(Icons.notifications_rounded, color: Colors.white, size: 22),
                         ),
                       ),
                       const SizedBox(width: 14),
-                      const Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Autonomous Alerts & Push Logs',
-                            style: TextStyle(
-                              color: AppTheme.darkTextPrimary,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Autonomous Alerts & Push Logs',
+                              style: TextStyle(
+                                color: AppTheme.darkTextPrimary,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
+                              ),
                             ),
-                          ),
-                          SizedBox(height: 3),
-                          Text(
-                            'Firebase Cloud Messaging (FCM) & Edge Trigger Dispatches',
-                            style: TextStyle(
-                              color: AppTheme.darkTextSecondary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
+                            SizedBox(height: 3),
+                            Text(
+                              'Firebase Cloud Messaging (FCM) & Edge Trigger Dispatches',
+                              style: TextStyle(
+                                color: AppTheme.darkTextSecondary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ],
                   );
@@ -233,18 +237,21 @@ class AlertsScreen extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    alert.title,
-                                    style: const TextStyle(
-                                      color: AppTheme.darkTextPrimary,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 15,
+                                  Expanded(
+                                    child: Text(
+                                      alert.title,
+                                      style: const TextStyle(
+                                        color: AppTheme.darkTextPrimary,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 14,
+                                      ),
                                     ),
                                   ),
+                                  const SizedBox(width: 8),
                                   Text(
-                                    DateFormat('hh:mm:ss a • dd MMM').format(alert.timestamp),
+                                    DateFormat('hh:mm a • dd MMM').format(alert.timestamp),
                                     style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11),
                                   ),
                                 ],

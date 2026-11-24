@@ -189,7 +189,25 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final newUid = 'user_${DateTime.now().millisecondsSinceEpoch}';
+      String newUid = 'user_${DateTime.now().millisecondsSinceEpoch}';
+
+      // 1. Provision account directly in Firebase Authentication via secondary app
+      if (FirebaseService().isFirebaseInitialized) {
+        try {
+          final authUid = await FirebaseService().createAuthUser(
+            email: email.trim(),
+            password: password,
+            displayName: displayName.trim(),
+          );
+          if (authUid != null) {
+            newUid = authUid;
+          }
+        } catch (authErr) {
+          debugPrint('[AuthProvider] createAuthUser notice: $authErr');
+          rethrow;
+        }
+      }
+
       final generatedStaffId = staffId?.isNotEmpty == true
           ? staffId!
           : (role == UserRole.farmManager
@@ -209,7 +227,7 @@ class AuthProvider extends ChangeNotifier {
         createdAt: DateTime.now(),
       );
 
-      // Save to Firestore users collection
+      // 2. Save to Firestore users collection
       if (FirebaseService().isFirebaseInitialized) {
         try {
           await FirebaseService().saveUserProfile(newStaff);

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../firebase_options.dart';
@@ -248,6 +249,45 @@ class FirebaseService {
     } catch (e) {
       debugPrint('[FirebaseService] ensureDefaultUsersSeeded notice: $e');
     }
+  }
+
+  // Provision a new staff user in Firebase Authentication without signing out the current manager
+  Future<String?> createAuthUser({
+    required String email,
+    required String password,
+    required String displayName,
+  }) async {
+    if (!_isFirebaseInitialized) return null;
+    FirebaseApp? secondaryApp;
+    try {
+      final appName = 'SecondaryAuth_${DateTime.now().millisecondsSinceEpoch}';
+      secondaryApp = await Firebase.initializeApp(
+        name: appName,
+        options: Firebase.app().options,
+      );
+      final auth = FirebaseAuth.instanceFor(app: secondaryApp);
+      final credential = await auth.createUserWithEmailAndPassword(
+        email: email.trim(),
+        password: password,
+      );
+      if (credential.user != null) {
+        await credential.user!.updateDisplayName(displayName.trim());
+        return credential.user!.uid;
+      }
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'email-already-in-use') {
+        debugPrint('[FirebaseService] User already exists in Firebase Auth.');
+        return null;
+      }
+      rethrow;
+    } finally {
+      if (secondaryApp != null) {
+        try {
+          await secondaryApp.delete();
+        } catch (_) {}
+      }
+    }
+    return null;
   }
 
   // Save or Update Staff Profile in Firestore

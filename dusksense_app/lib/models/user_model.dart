@@ -13,6 +13,7 @@ class AppUser {
   final String? phone;
   final String? biodata;
   final String? staffId;
+  final String? initialPassword;
   final DateTime? createdAt;
 
   AppUser({
@@ -25,6 +26,7 @@ class AppUser {
     this.phone,
     this.biodata,
     this.staffId,
+    this.initialPassword,
     this.createdAt,
   });
 
@@ -50,6 +52,7 @@ class AppUser {
       phone: map['phone'] as String? ?? '',
       biodata: map['biodata'] as String? ?? map['notes'] as String? ?? '',
       staffId: map['staff_id'] as String? ?? 'DS-STF',
+      initialPassword: map['initial_password'] as String?,
       createdAt: created,
     );
   }
@@ -65,6 +68,7 @@ class AppUser {
       'phone': phone,
       'biodata': biodata,
       'staff_id': staffId,
+      'initial_password': initialPassword,
       'created_at': createdAt?.toIso8601String() ?? DateTime.now().toIso8601String(),
     };
   }
@@ -78,6 +82,7 @@ class AppUser {
     String? phone,
     String? biodata,
     String? staffId,
+    String? initialPassword,
   }) {
     return AppUser(
       uid: uid,
@@ -89,6 +94,7 @@ class AppUser {
       phone: phone ?? this.phone,
       biodata: biodata ?? this.biodata,
       staffId: staffId ?? this.staffId,
+      initialPassword: initialPassword ?? this.initialPassword,
       createdAt: createdAt,
     );
   }

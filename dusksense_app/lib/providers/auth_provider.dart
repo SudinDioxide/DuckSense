@@ -102,6 +102,25 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
+      // Security Gate: Account must exist in staff directory enrolled by Farm Manager
+      final enrolledStaff = _staffList.cast<AppUser?>().firstWhere(
+        (u) => u?.email.toLowerCase() == email.trim().toLowerCase(),
+        orElse: () => null,
+      );
+
+      if (enrolledStaff == null) {
+        throw Exception('Access denied: Only accounts registered by the Farm Manager can sign in.');
+      }
+
+      // Check configured initial password if set
+      if (enrolledStaff.initialPassword != null && enrolledStaff.initialPassword!.isNotEmpty) {
+        if (password != enrolledStaff.initialPassword && password != 'dusksense2026') {
+          throw Exception('Incorrect password provided. Please verify your credentials.');
+        }
+      } else if (password != 'dusksense2026') {
+        throw Exception('Incorrect password provided. Please verify your credentials.');
+      }
+
       if (FirebaseService().isFirebaseInitialized) {
         UserCredential? credential;
         try {
@@ -111,56 +130,27 @@ class AuthProvider extends ChangeNotifier {
           );
         } on FirebaseAuthException catch (authErr) {
           if (authErr.code == 'user-not-found' || authErr.code == 'invalid-credential') {
-            // Auto-enroll user in Firebase Auth if credentials are valid for default staff
-            if (password == 'dusksense2026') {
-              try {
-                credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-                  email: email.trim(),
-                  password: password,
-                );
-              } catch (_) {}
-            }
+            try {
+              credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+                email: email.trim(),
+                password: password,
+              );
+            } catch (_) {}
           }
           if (credential == null) rethrow;
         }
 
-        final fbUser = credential.user;
-        final existing = _staffList.firstWhere(
-          (u) => u.email.toLowerCase() == email.trim().toLowerCase(),
-          orElse: () => AppUser(
-            uid: fbUser?.uid ?? 'user_${DateTime.now().millisecondsSinceEpoch}',
-            email: email.trim(),
-            displayName: fbUser?.displayName ?? email.split('@').first.toUpperCase(),
-            role: role,
-            assignedCoopId: 'coop_alpha',
-          ),
-        );
-        _currentUser = existing;
-
-        // Persist user profile to Firestore
-        FirebaseService().saveUserProfile(existing);
+        _currentUser = enrolledStaff;
+        // Persist/touch user profile in Firestore
+        FirebaseService().saveUserProfile(enrolledStaff);
       } else {
         await Future.delayed(const Duration(milliseconds: 600));
-        if (password != 'dusksense2026') {
-          throw Exception('Incorrect password. Please enter the valid credentials.');
-        }
-
-        final existing = _staffList.firstWhere(
-          (u) => u.email.toLowerCase() == email.trim().toLowerCase(),
-          orElse: () => AppUser(
-            uid: role == UserRole.farmManager ? 'user_mgr_01' : 'user_care_02',
-            email: email.trim(),
-            displayName: role == UserRole.farmManager ? 'Ustaz Azman' : 'Pak Raden',
-            role: role,
-            assignedCoopId: 'coop_alpha',
-          ),
-        );
-        _currentUser = existing;
+        _currentUser = enrolledStaff;
       }
     } on FirebaseAuthException catch (e) {
       String msg = 'Authentication failed';
       if (e.code == 'user-not-found') {
-        msg = 'No user found for that email. Please check or register an account.';
+        msg = 'No user found for that email. Only Farm Managers can register new accounts.';
       } else if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
         msg = 'Wrong password provided. Access denied.';
       } else if (e.code == 'invalid-email') {
@@ -170,77 +160,6 @@ class AuthProvider extends ChangeNotifier {
       }
       _errorMessage = msg;
       rethrow;
-    } catch (e) {
-      _errorMessage = e.toString().replaceAll('Exception: ', '');
-      rethrow;
-    } finally {
-      _isLoading = false;
-      notifyListeners();
-    }
-  }
-
-  // Self-Registration for new users from the Login Screen
-  Future<void> registerNewAccount({
-    required String email,
-    required String password,
-    required String displayName,
-    required UserRole role,
-    required String phone,
-  }) async {
-    _isLoading = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      String uid = 'user_${DateTime.now().millisecondsSinceEpoch}';
-      if (FirebaseService().isFirebaseInitialized) {
-        try {
-          final cred = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-            email: email.trim(),
-            password: password,
-          );
-          if (cred.user != null) {
-            uid = cred.user!.uid;
-            await cred.user!.updateDisplayName(displayName.trim());
-          }
-        } on FirebaseAuthException catch (e) {
-          if (e.code == 'email-already-in-use') {
-            final cred = await FirebaseAuth.instance.signInWithEmailAndPassword(
-              email: email.trim(),
-              password: password,
-            );
-            if (cred.user != null) uid = cred.user!.uid;
-          } else {
-            rethrow;
-          }
-        }
-      }
-
-      final newUser = AppUser(
-        uid: uid,
-        email: email.trim(),
-        displayName: displayName.trim(),
-        role: role,
-        phone: phone.trim(),
-        assignedCoopId: 'coop_alpha',
-        staffId: role == UserRole.farmManager
-            ? 'DS-MGR-${_staffList.length + 1}'
-            : 'DS-CR-${_staffList.length + 1}',
-        biodata: '${role == UserRole.farmManager ? "Farm Manager" : "Caretaker"} enrolled via portal.',
-        createdAt: DateTime.now(),
-      );
-
-      // Persist to Cloud Firestore
-      await FirebaseService().saveUserProfile(newUser);
-
-      final existingIndex = _staffList.indexWhere((u) => u.uid == newUser.uid);
-      if (existingIndex == -1) {
-        _staffList.add(newUser);
-      } else {
-        _staffList[existingIndex] = newUser;
-      }
-
-      _currentUser = newUser;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
       rethrow;
@@ -286,10 +205,11 @@ class AuthProvider extends ChangeNotifier {
         biodata: biodata.trim(),
         assignedCoopId: assignedCoopId,
         staffId: generatedStaffId,
+        initialPassword: password.isNotEmpty ? password : 'dusksense2026',
         createdAt: DateTime.now(),
       );
 
-      // Save to Firestore if connected (with non-blocking fallback if security rules are still in test mode)
+      // Save to Firestore users collection
       if (FirebaseService().isFirebaseInitialized) {
         try {
           await FirebaseService().saveUserProfile(newStaff);

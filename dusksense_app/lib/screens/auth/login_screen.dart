@@ -300,18 +300,27 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                                               ),
                                       ),
-                                      const SizedBox(height: 14),
+                                      const SizedBox(height: 16),
 
-                                      // Register New Account Option
-                                      Center(
-                                        child: TextButton.icon(
-                                          icon: const Icon(Icons.person_add_rounded, size: 15, color: AppTheme.duckYellow),
-                                          label: const Text(
-                                            "Don't have an account? Create Account",
-                                            style: TextStyle(color: AppTheme.duckYellow, fontSize: 12, fontWeight: FontWeight.w700),
+                                      // Manager Authorization Guard Notice
+                                      Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.verified_user_outlined,
+                                            size: 13,
+                                            color: AppTheme.darkTextMuted.withValues(alpha: 0.8),
                                           ),
-                                          onPressed: () => _showCreateAccountDialog(context, auth),
-                                        ),
+                                          const SizedBox(width: 6),
+                                          const Text(
+                                            'Only Farm Managers can provision staff accounts',
+                                            style: TextStyle(
+                                              color: AppTheme.darkTextMuted,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
@@ -329,162 +338,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       },
-    );
-  }
-
-  void _showCreateAccountDialog(BuildContext context, AuthProvider auth) {
-    final formKey = GlobalKey<FormState>();
-    final nameCtrl = TextEditingController();
-    final emailCtrl = TextEditingController();
-    final passCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    UserRole regRole = _selectedRole;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) => AlertDialog(
-          backgroundColor: const Color(0xFF141C2B),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
-          ),
-          title: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppTheme.duckYellow.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.person_add_rounded, color: AppTheme.duckYellow, size: 20),
-              ),
-              const SizedBox(width: 12),
-              const Text(
-                'Enroll New Account',
-                style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-            ],
-          ),
-          content: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 400),
-            child: SingleChildScrollView(
-              child: Form(
-                key: formKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Text(
-                      'Account profiles are stored in Cloud Firestore & authenticated via Firebase.',
-                      style: TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
-                    ),
-                    const SizedBox(height: 14),
-                    // Role picker
-                    Row(
-                      children: [
-                        Expanded(
-                          child: ChoiceChip(
-                            label: const Text('Farm Manager'),
-                            selected: regRole == UserRole.farmManager,
-                            selectedColor: AppTheme.duckYellow.withValues(alpha: 0.25),
-                            side: BorderSide(color: regRole == UserRole.farmManager ? AppTheme.duckYellow : AppTheme.darkCardBorder),
-                            onSelected: (val) => setModalState(() => regRole = UserRole.farmManager),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: ChoiceChip(
-                            label: const Text('Caretaker'),
-                            selected: regRole == UserRole.caretaker,
-                            selectedColor: AppTheme.duckYellow.withValues(alpha: 0.25),
-                            side: BorderSide(color: regRole == UserRole.caretaker ? AppTheme.duckYellow : AppTheme.darkCardBorder),
-                            onSelected: (val) => setModalState(() => regRole = UserRole.caretaker),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: nameCtrl,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                      decoration: const InputDecoration(labelText: 'Full Name', prefixIcon: Icon(Icons.badge_outlined, size: 18)),
-                      validator: (v) => v == null || v.trim().isEmpty ? 'Enter full name' : null,
-                    ),
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: emailCtrl,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                      decoration: const InputDecoration(labelText: 'Email Address', prefixIcon: Icon(Icons.email_outlined, size: 18)),
-                      validator: (v) => v == null || !v.contains('@') ? 'Enter a valid email' : null,
-                    ),
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: passCtrl,
-                      obscureText: true,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                      decoration: const InputDecoration(labelText: 'Password', prefixIcon: Icon(Icons.lock_outline, size: 18)),
-                      validator: (v) => v == null || v.length < 6 ? 'Password must be at least 6 characters' : null,
-                    ),
-                    const SizedBox(height: 10),
-                    TextFormField(
-                      controller: phoneCtrl,
-                      style: const TextStyle(color: Colors.white, fontSize: 13),
-                      decoration: const InputDecoration(labelText: 'Phone Number (optional)', prefixIcon: Icon(Icons.phone_outlined, size: 18)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel', style: TextStyle(color: AppTheme.darkTextMuted)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.duckYellow,
-                foregroundColor: Colors.black,
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              onPressed: () async {
-                if (formKey.currentState!.validate()) {
-                  try {
-                    await auth.registerNewAccount(
-                      email: emailCtrl.text.trim(),
-                      password: passCtrl.text,
-                      displayName: nameCtrl.text.trim(),
-                      role: regRole,
-                      phone: phoneCtrl.text.trim(),
-                    );
-                    if (ctx.mounted) Navigator.pop(ctx);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Account registered and saved in Cloud Firestore! Welcome to DuskSense.'),
-                          backgroundColor: AppTheme.primaryEmerald,
-                        ),
-                      );
-                    }
-                  } catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(e.toString().replaceAll('Exception: ', '')),
-                          backgroundColor: AppTheme.dangerRose,
-                        ),
-                      );
-                    }
-                  }
-                }
-              },
-              child: const Text('Create & Sign In', style: TextStyle(fontWeight: FontWeight.w800)),
-            ),
-          ],
-        ),
-      ),
     );
   }
 

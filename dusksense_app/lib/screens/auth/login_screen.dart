@@ -1,7 +1,6 @@
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/app_logo.dart';
@@ -15,7 +14,6 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  UserRole _selectedRole = UserRole.farmManager;
   final _emailController = TextEditingController(text: 'manager@dusksense.org');
   final _passwordController = TextEditingController(text: 'dusksense2026');
   bool _obscurePassword = true;
@@ -146,40 +144,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.stretch,
                                     children: [
-                                      const Text(
-                                        'Select User Role',
-                                        style: TextStyle(
-                                          color: Colors.white,
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 10),
-
-                                      // Role Selector Tabs (Glass pills)
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: _buildRoleSelectorTab(
-                                              title: 'Farm Manager',
-                                              subtitle: 'Admin & Oversight',
-                                              icon: Icons.admin_panel_settings_rounded,
-                                              role: UserRole.farmManager,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 10),
-                                          Expanded(
-                                            child: _buildRoleSelectorTab(
-                                              title: 'Caretaker',
-                                              subtitle: 'Coop Operations',
-                                              icon: Icons.person_rounded,
-                                              role: UserRole.caretaker,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      const SizedBox(height: 18),
-
                                       // Email Field (Semi-transparent background)
                                       TextFormField(
                                         controller: _emailController,
@@ -260,7 +224,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                                     await auth.signInWithEmailPassword(
                                                       _emailController.text.trim(),
                                                       _passwordController.text,
-                                                      _selectedRole,
                                                     );
                                                   } catch (e) {
                                                     if (context.mounted) {
@@ -295,9 +258,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                                 width: 20,
                                                 child: CircularProgressIndicator(color: Colors.black, strokeWidth: 2),
                                               )
-                                            : Text(
-                                                'Sign In as ${_selectedRole == UserRole.farmManager ? "Farm Manager" : "Caretaker"}',
-                                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+                                            : const Text(
+                                                'Sign In',
+                                                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
                                               ),
                                       ),
                                       const SizedBox(height: 16),
@@ -338,67 +301,6 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildRoleSelectorTab({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required UserRole role,
-  }) {
-    final isSelected = _selectedRole == role;
-    return InkWell(
-      onTap: () {
-        setState(() {
-          _selectedRole = role;
-          if (role == UserRole.farmManager) {
-            _emailController.text = 'manager@dusksense.org';
-          } else {
-            _emailController.text = 'caretaker@dusksense.org';
-          }
-        });
-      },
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppTheme.duckYellow.withValues(alpha: 0.2)
-              : Colors.black.withValues(alpha: 0.35),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppTheme.duckYellow : Colors.white.withValues(alpha: 0.15),
-            width: isSelected ? 1.5 : 1,
-          ),
-        ),
-        child: Column(
-          children: [
-            Icon(
-              icon,
-              color: isSelected ? AppTheme.duckYellow : Colors.white60,
-              size: 20,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              title,
-              style: TextStyle(
-                color: isSelected ? Colors.white : Colors.white70,
-                fontWeight: FontWeight.w700,
-                fontSize: 11,
-              ),
-            ),
-            Text(
-              subtitle,
-              style: TextStyle(
-                color: isSelected ? AppTheme.duckYellow : Colors.white38,
-                fontSize: 9,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 }

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/coop_provider.dart';
-import '../../models/user_model.dart';
 import '../../services/notification_service.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/app_logo.dart';
@@ -145,60 +144,33 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ],
             ),
             actions: [
-              // User Role Dropdown Pill
-              PopupMenuButton<UserRole>(
-                tooltip: 'Switch Role',
-                onSelected: (role) => auth.switchRole(role),
-                itemBuilder: (ctx) => const [
-                  PopupMenuItem(
-                    value: UserRole.farmManager,
-                    child: Row(
-                      children: [
-                        Icon(Icons.admin_panel_settings_rounded, color: AppTheme.primaryTeal, size: 18),
-                        SizedBox(width: 8),
-                        Text('Farm Manager (Admin)', style: TextStyle(fontWeight: FontWeight.w600)),
-                      ],
+              // User Role Badge (Fixed based on logged-in account, no switch)
+              Container(
+                margin: const EdgeInsets.symmetric(vertical: 10),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppTheme.duckYellow.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.45)),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      auth.isFarmManager ? Icons.admin_panel_settings_rounded : Icons.engineering_rounded,
+                      color: AppTheme.duckYellow,
+                      size: 14,
                     ),
-                  ),
-                  PopupMenuItem(
-                    value: UserRole.caretaker,
-                    child: Row(
-                      children: [
-                        Icon(Icons.engineering_rounded, color: AppTheme.duckYellow, size: 18),
-                        SizedBox(width: 8),
-                        Text('Caretaker (Field Staff)', style: TextStyle(fontWeight: FontWeight.w600)),
-                      ],
-                    ),
-                  ),
-                ],
-                child: Container(
-                  margin: const EdgeInsets.symmetric(vertical: 10),
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppTheme.duckYellow.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.45)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        auth.isFarmManager ? Icons.admin_panel_settings_rounded : Icons.engineering_rounded,
+                    const SizedBox(width: 5),
+                    Text(
+                      auth.isFarmManager ? 'Farm Manager' : 'Caretaker',
+                      style: const TextStyle(
                         color: AppTheme.duckYellow,
-                        size: 14,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
                       ),
-                      const SizedBox(width: 5),
-                      Text(
-                        auth.isFarmManager ? 'Manager' : 'Caretaker',
-                        style: const TextStyle(
-                          color: AppTheme.duckYellow,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const Icon(Icons.arrow_drop_down, color: AppTheme.duckYellow, size: 16),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
 

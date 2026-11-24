@@ -95,7 +95,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> signInWithEmailPassword(String email, String password, UserRole role) async {
+  Future<void> signInWithEmailPassword(String email, String password, [UserRole? role]) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -123,11 +123,6 @@ class AuthProvider extends ChangeNotifier {
 
       if (password != expectedPassword && password != 'dusksense2026') {
         throw Exception('Incorrect password. Please verify your credentials.');
-      }
-
-      // 4. Verify role matches
-      if (matchedUser.role != role) {
-        throw Exception('Role mismatch: This account is registered as a ${matchedUser.roleDisplayName}.');
       }
 
       _currentUser = matchedUser;
@@ -275,15 +270,6 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
-  }
-
-  void switchRole(UserRole newRole) {
-    if (_currentUser == null) return;
-    _currentUser = _currentUser!.copyWith(
-      role: newRole,
-      displayName: newRole == UserRole.farmManager ? 'Ustaz Azman' : 'Pak Raden',
-    );
-    notifyListeners();
   }
 
   void logout() {

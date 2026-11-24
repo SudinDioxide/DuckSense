@@ -73,116 +73,14 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
 
     return Scaffold(
       backgroundColor: AppTheme.darkBg,
-      body: Column(
-        children: [
-          // Sticky Top Bar with Header and Quick Actions
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            decoration: const BoxDecoration(
-              color: Color(0xFF141A27),
-              border: Border(bottom: BorderSide(color: Color(0xFF26334D))),
-            ),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 10,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Dual-Ledger Inventory & Infaq',
-                      style: TextStyle(
-                        color: AppTheme.darkTextPrimary,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    Text(
-                      'Commercial Sales vs. NGO Charity Infaq (${auth.currentUser?.roleDisplayName ?? "User"})',
-                      style: const TextStyle(
-                        color: AppTheme.darkTextSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    // PDF Export Button
-                    ElevatedButton.icon(
-                      icon: _isExportingPdf
-                          ? const SizedBox(
-                              width: 14,
-                              height: 14,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                            )
-                          : const Icon(Icons.picture_as_pdf_rounded, size: 15),
-                      label: Text(
-                        _isExportingPdf ? 'Exporting...' : 'Export Audit PDF',
-                        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.purpleInfaq,
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      ),
-                      onPressed: _isExportingPdf ? null : () => _exportPdfReport(inv, auth),
-                    ),
-                    ElevatedButton.icon(
-                      icon: const Icon(Icons.add_task_rounded, size: 15),
-                      label: const Text('Log Daily Harvest', style: TextStyle(fontSize: 12)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.primaryEmerald,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                      onPressed: () => _showLogCollectionDialog(context, inv, auth),
-                    ),
-                    if (isManager)
-                      ElevatedButton.icon(
-                        icon: const Icon(Icons.point_of_sale_rounded, size: 15),
-                        label: const Text('Record Sale', style: TextStyle(fontSize: 12)),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppTheme.primaryTeal,
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        ),
-                        onPressed: () => _showRecordSaleDialog(context, inv, auth),
-                      ),
-                    ElevatedButton.icon(
-                      icon: const Icon(Icons.volunteer_activism_rounded, size: 15),
-                      label: const Text('Distribute Infaq', style: TextStyle(fontSize: 12)),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF6366F1),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                      onPressed: () => _showRecordInfaqDialog(context, inv, auth),
-                    ),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.grain_rounded, size: 15, color: AppTheme.accentAmber),
-                      label: const Text('Restock Feed', style: TextStyle(fontSize: 12, color: AppTheme.accentAmber)),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: AppTheme.accentAmber),
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                      ),
-                      onPressed: () => _showRestockFeedDialog(context, inv),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-
-          // Scrollable Body Content
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-            const SizedBox(height: 20),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Page Header Hero Card
+            _buildHeaderCard(context, inv, auth, isManager),
+            const SizedBox(height: 18),
 
             // Summary Metrics Cards (5-Card Responsive Grid)
             LayoutBuilder(
@@ -348,11 +246,176 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           ],
         ),
       ),
-    ),
-  ],
-),
-);
-}
+    );
+  }
+
+  // Header Hero Card
+  Widget _buildHeaderCard(BuildContext context, InventoryProvider inv, AuthProvider auth, bool isManager) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isWide = constraints.maxWidth >= 980;
+        final actionButtons = Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            ElevatedButton.icon(
+              icon: _isExportingPdf
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.picture_as_pdf_rounded, size: 15),
+              label: Text(
+                _isExportingPdf ? 'Exporting...' : 'Export Audit PDF',
+                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.purpleInfaq,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: _isExportingPdf ? null : () => _exportPdfReport(inv, auth),
+            ),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.add_task_rounded, size: 15),
+              label: const Text('Log Daily Harvest', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.primaryEmerald,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () => _showLogCollectionDialog(context, inv, auth),
+            ),
+            if (isManager)
+              ElevatedButton.icon(
+                icon: const Icon(Icons.point_of_sale_rounded, size: 15),
+                label: const Text('Record Sale', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryTeal,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () => _showRecordSaleDialog(context, inv, auth),
+              ),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.volunteer_activism_rounded, size: 15),
+              label: const Text('Distribute Infaq', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF6366F1),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () => _showRecordInfaqDialog(context, inv, auth),
+            ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.grain_rounded, size: 15, color: AppTheme.accentAmber),
+              label: const Text('Restock Feed', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.accentAmber)),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: AppTheme.accentAmber, width: 1.2),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () => _showRestockFeedDialog(context, inv),
+            ),
+          ],
+        );
+
+        final titleSection = Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF0D9488), Color(0xFF0F766E)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: AppTheme.primaryTeal.withValues(alpha: 0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Center(
+                child: Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: 22),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Dual-Ledger Inventory & Infaq',
+                  style: TextStyle(
+                    color: AppTheme.darkTextPrimary,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  'Commercial Sales vs. NGO Charity Infaq (${auth.currentUser?.roleDisplayName ?? "Farm Manager"})',
+                  style: const TextStyle(
+                    color: AppTheme.darkTextSecondary,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF1E283C), Color(0xFF141A27)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFF26334D)),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.25),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: isWide
+              ? Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    titleSection,
+                    Flexible(child: actionButtons),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    titleSection,
+                    const SizedBox(height: 14),
+                    actionButtons,
+                  ],
+                ),
+        );
+      },
+    );
+  }
 
   // 1. Egg Harvest Production Trend Bar Chart
   Widget _buildHarvestTrendChart(InventoryProvider inv) {

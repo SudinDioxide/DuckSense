@@ -189,18 +189,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ),
               const SizedBox(width: 4),
 
-              // Push Notification Engine Test Shortcut
-              IconButton(
-                icon: const Icon(Icons.notifications_active_rounded, color: AppTheme.primaryTeal, size: 19),
-                tooltip: 'Test Push Notifications',
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                constraints: const BoxConstraints(),
-                onPressed: () async {
-                  await NotificationService().sendTestPushNotification();
-                },
-              ),
-              const SizedBox(width: 4),
-
               // Logout Button
               IconButton(
                 icon: const Icon(Icons.logout_rounded, color: AppTheme.darkTextMuted, size: 19),

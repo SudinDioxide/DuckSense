@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../../providers/coop_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/alert_model.dart';
+import '../../services/notification_service.dart';
 import '../../theme/app_theme.dart';
 
 class AlertsScreen extends StatelessWidget {
@@ -49,7 +50,27 @@ class AlertsScreen extends StatelessWidget {
                 ),
                 Wrap(
                   spacing: 10,
+                  runSpacing: 8,
                   children: [
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.notifications_active_rounded, size: 16),
+                      label: const Text('Test Push Notification', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryTeal,
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: () async {
+                        await NotificationService().sendTestPushNotification();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Push notification dispatched! Check your desktop/browser notification banner.'),
+                              backgroundColor: AppTheme.primaryEmerald,
+                            ),
+                          );
+                        }
+                      },
+                    ),
                     OutlinedButton.icon(
                       icon: const Icon(Icons.volume_up_rounded, size: 16, color: AppTheme.dangerRose),
                       label: const Text('Test Predator Siren', style: TextStyle(color: AppTheme.dangerRose, fontSize: 12)),

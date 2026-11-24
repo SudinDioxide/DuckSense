@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/coop_provider.dart';
 import '../../models/user_model.dart';
+import '../../services/notification_service.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/app_logo.dart';
 import 'dashboard/dashboard_screen.dart';
@@ -20,6 +22,63 @@ class MainNavigationScreen extends StatefulWidget {
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   int _currentIndex = 0;
+  StreamSubscription? _notifSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _notifSub = NotificationService().onNotification.listen((event) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: const Color(0xFF1E283C),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: const BorderSide(color: AppTheme.dangerRose, width: 1.2),
+          ),
+          content: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppTheme.dangerRose.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.notifications_active_rounded, color: AppTheme.dangerRose, size: 18),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      event.title,
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 13),
+                    ),
+                    Text(
+                      event.body,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _notifSub?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -146,8 +205,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               // Dedicated Live Camera Feed Shortcut
               IconButton(
                 icon: const Icon(Icons.videocam_rounded, color: AppTheme.duckYellow, size: 21),
-                tooltip: 'Dedicated Live Video Stream (ESP32-CAM)',
-                padding: const EdgeInsets.symmetric(horizontal: 4),
+                tooltip: 'Live Video Feed (ESP32-CAM)',
+                padding: const EdgeInsets.symmetric(horizontal: 6),
                 constraints: const BoxConstraints(),
                 onPressed: () {
                   Navigator.push(
@@ -158,31 +217,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ),
               const SizedBox(width: 4),
 
-              // Staff Management Shortcut Icon (Manager Only)
-              if (isManager)
-                IconButton(
-                  icon: const Icon(Icons.person_add_alt_1_rounded, color: AppTheme.duckYellow, size: 19),
-                  tooltip: 'Register Staff & Employee Directory',
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  constraints: const BoxConstraints(),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const StaffManagementScreen(openRegisterImmediately: true)),
-                    );
-                  },
-                ),
+              // Push Notification Engine Test Shortcut
+              IconButton(
+                icon: const Icon(Icons.notifications_active_rounded, color: AppTheme.primaryTeal, size: 19),
+                tooltip: 'Test Push Notifications',
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                constraints: const BoxConstraints(),
+                onPressed: () async {
+                  await NotificationService().sendTestPushNotification();
+                },
+              ),
               const SizedBox(width: 4),
 
               // Logout Button
               IconButton(
-                icon: const Icon(Icons.logout_rounded, color: AppTheme.darkTextMuted, size: 18),
+                icon: const Icon(Icons.logout_rounded, color: AppTheme.darkTextMuted, size: 19),
                 tooltip: 'Logout',
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 constraints: const BoxConstraints(),
                 onPressed: () => auth.logout(),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
             ],
           ),
           body: Row(

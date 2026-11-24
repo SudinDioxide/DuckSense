@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../models/telemetry_model.dart';
 import '../models/alert_model.dart';
 import '../services/firebase_service.dart';
+import '../services/notification_service.dart';
 
 class CoopProvider extends ChangeNotifier {
   final String coopId = 'coop_alpha';
@@ -244,6 +245,10 @@ class CoopProvider extends ChangeNotifier {
         timestamp: DateTime.now(),
       ),
     );
+    NotificationService().showNotification(
+      title: 'Critical Ammonia & Heat Spike',
+      body: 'Ammonia: 27.4 PPM (>25.0 threshold) | Temp: 36.8°C. Automated exhaust fan boosted to 100%.',
+    );
     notifyListeners();
   }
 
@@ -277,6 +282,10 @@ class CoopProvider extends ChangeNotifier {
         message: 'TinyML Edge Impulse model matched predator signature with 94.0% confidence. Local siren sounding.',
         timestamp: DateTime.now(),
       ),
+    );
+    NotificationService().showNotification(
+      title: 'Acoustic Predator Threat Detected',
+      body: 'TinyML Edge Impulse matched canine/monitor lizard signature (94.0% confidence). Local siren actuated.',
     );
     notifyListeners();
   }

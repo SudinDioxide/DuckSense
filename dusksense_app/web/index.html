@@ -37,15 +37,60 @@
 </head>
 <body>
   <script>
-    // Force browser to bust stale service worker and script caches on updates
+    // Register Firebase Messaging Service Worker for push notifications
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(function(registrations) {
-        for (let registration of registrations) {
-          registration.unregister();
-        }
-      });
+      navigator.serviceWorker.register('firebase-messaging-sw.js')
+        .then(function(reg) {
+          console.log('[DuskSense] Push notification SW registered:', reg.scope);
+        })
+        .catch(function(err) {
+          console.warn('[DuskSense] Push notification SW registration skipped or failed:', err);
+        });
     }
+
+    // Direct Browser Push Notification helper
+    window.showDuskSenseNotification = function(title, body) {
+      if (!("Notification" in window)) {
+        console.warn("Notifications not supported in this browser.");
+        return false;
+      }
+      if (Notification.permission === "granted") {
+        try {
+          var notif = new Notification(title, {
+            body: body,
+            icon: "icons/Icon-192.png",
+            badge: "favicon.png",
+            tag: "ducksense-" + Date.now(),
+          });
+          notif.onclick = function() {
+            window.focus();
+            this.close();
+          };
+          return true;
+        } catch (e) {
+          console.error("Error showing push notification:", e);
+          return false;
+        }
+      } else if (Notification.permission !== "denied") {
+        Notification.requestPermission().then(function(perm) {
+          if (perm === "granted") {
+            new Notification(title, {
+              body: body,
+              icon: "icons/Icon-192.png",
+              badge: "favicon.png",
+              tag: "ducksense-" + Date.now(),
+            });
+          }
+        });
+      }
+      return false;
+    };
+
+    window.requestDuskSenseNotificationPermission = async function() {
+      if (!("Notification" in window)) return "unsupported";
+      return await Notification.requestPermission();
+    };
   </script>
-  <script src="flutter_bootstrap.js?v=3" async></script>
+  <script src="flutter_bootstrap.js?v=4" async></script>
 </body>
 </html>

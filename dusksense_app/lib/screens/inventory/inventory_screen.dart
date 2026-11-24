@@ -365,6 +365,11 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     }
     final computedMaxY = (((maxEggs * 1.25) / 50).ceil() * 50.0).clamp(100.0, 5000.0);
     final yInterval = (computedMaxY / 4).clamp(25.0, 500.0);
+    final maxYCeiling = (computedMaxY * 1.15).ceilToDouble();
+
+    // Detect if items share identical calendar dates (e.g. multiple harvests logged on same day)
+    final dateSet = recentCollections.map((e) => DateFormat('yyyy-MM-dd').format(e.date)).toSet();
+    final hasDuplicateDates = dateSet.length < recentCollections.length;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -390,9 +395,11 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                     child: const Icon(Icons.bar_chart_rounded, color: AppTheme.accentAmber, size: 18),
                   ),
                   const SizedBox(width: 8),
-                  const Text(
-                    '7-Day Egg Harvest Yield',
-                    style: TextStyle(
+                  Text(
+                    hasDuplicateDates && recentCollections.length < 7
+                        ? 'Egg Harvest Yield (Recent Batches)'
+                        : '7-Day Egg Harvest Yield',
+                    style: const TextStyle(
                       color: AppTheme.darkTextPrimary,
                       fontWeight: FontWeight.w800,
                       fontSize: 14,
@@ -407,32 +414,36 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  'Avg: ${(inv.totalEggsCollected / (inv.eggCollections.isEmpty ? 1 : inv.eggCollections.length)).toStringAsFixed(0)} eggs/day',
+                  'Avg: ${(inv.totalEggsCollected / (inv.eggCollections.isEmpty ? 1 : inv.eggCollections.length)).toStringAsFixed(0)} ${hasDuplicateDates ? "eggs/batch" : "eggs/day"}',
                   style: const TextStyle(color: AppTheme.primaryEmerald, fontSize: 11, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Daily collection volume from Coop Alpha nesting boxes',
-            style: TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
+          Text(
+            hasDuplicateDates
+                ? 'Harvest batch volume from Coop Alpha nesting boxes'
+                : 'Daily collection volume from Coop Alpha nesting boxes',
+            style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
           ),
           const SizedBox(height: 18),
           SizedBox(
-            height: 180,
+            height: 190,
             child: recentCollections.isEmpty
                 ? const Center(child: Text('No harvest history recorded yet.', style: TextStyle(color: AppTheme.darkTextMuted)))
-                : ClipRect(
+                : Padding(
+                    padding: const EdgeInsets.only(top: 8, right: 8),
                     child: BarChart(
                       BarChartData(
-                        maxY: computedMaxY,
+                        maxY: maxYCeiling,
                         barTouchData: BarTouchData(
                           touchTooltipData: BarTouchTooltipData(
                             getTooltipItem: (group, groupIndex, rod, rodIndex) {
                               final item = recentCollections[group.x.toInt()];
+                              final batchPrefix = hasDuplicateDates ? 'Batch #${group.x.toInt() + 1} - ' : '';
                               return BarTooltipItem(
-                                '${DateFormat('dd MMM yyyy').format(item.date)}\nTotal: ${item.totalEggs} eggs\nGood: ${item.goodEggs} | Damaged: ${item.damagedEggs}',
+                                '$batchPrefix${DateFormat('dd MMM yyyy').format(item.date)}\nTotal: ${item.totalEggs} eggs\nGood: ${item.goodEggs} | Damaged: ${item.damagedEggs}',
                                 const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                               );
                             },
@@ -445,12 +456,17 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                           leftTitles: AxisTitles(
                             sideTitles: SideTitles(
                               showTitles: true,
-                              reservedSize: 36,
+                              reservedSize: 42,
                               interval: yInterval,
                               getTitlesWidget: (value, meta) {
-                                return Text(
-                                  '${value.toInt()}',
-                                  style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 9),
+                                if (value > computedMaxY + 0.1) return const SizedBox.shrink();
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: Text(
+                                    '${value.toInt()}',
+                                    textAlign: TextAlign.right,
+                                    style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 9, fontWeight: FontWeight.w600),
+                                  ),
                                 );
                               },
                             ),
@@ -458,15 +474,18 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                           bottomTitles: AxisTitles(
                             sideTitles: SideTitles(
                               showTitles: true,
-                              reservedSize: 24,
+                              reservedSize: 28,
                               getTitlesWidget: (value, meta) {
                                 final index = value.toInt();
                                 if (index < 0 || index >= recentCollections.length) return const SizedBox.shrink();
                                 final item = recentCollections[index];
+                                final dateText = DateFormat('d MMM').format(item.date);
+                                final label = hasDuplicateDates ? '$dateText (B${index + 1})' : dateText;
                                 return Padding(
                                   padding: const EdgeInsets.only(top: 6),
                                   child: Text(
-                                    DateFormat('d MMM').format(item.date),
+                                    label,
+                                    textAlign: TextAlign.center,
                                     style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 10, fontWeight: FontWeight.w600),
                                   ),
                                 );
@@ -488,8 +507,8 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                               BarChartRodData(
                                 toY: item.totalEggs.toDouble(),
                                 color: AppTheme.primaryTeal,
-                                width: 18,
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                                width: recentCollections.length <= 3 ? 24 : 16,
+                                borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
                               ),
                             ],
                           );

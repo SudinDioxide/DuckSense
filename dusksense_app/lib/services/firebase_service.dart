@@ -203,6 +203,53 @@ class FirebaseService {
     }
   }
 
+  // Stream All Users from Firestore
+  Stream<List<AppUser>> streamUsers() {
+    if (_isFirebaseInitialized && _firestore != null) {
+      return _firestore!.collection('users').snapshots().map((snapshot) {
+        return snapshot.docs.map((doc) => AppUser.fromMap(doc.data(), doc.id)).toList();
+      });
+    }
+    return const Stream.empty();
+  }
+
+  // Ensure default Manager and Caretaker exist in Firestore
+  Future<void> ensureDefaultUsersSeeded() async {
+    if (!_isFirebaseInitialized || _firestore == null) return;
+    try {
+      final snap = await _firestore!.collection('users').limit(1).get();
+      if (snap.docs.isEmpty) {
+        final manager = AppUser(
+          uid: 'user_mgr_01',
+          email: 'manager@dusksense.org',
+          displayName: 'Ustaz Azman',
+          role: UserRole.farmManager,
+          assignedCoopId: 'coop_alpha',
+          phone: '+6012-3456789',
+          staffId: 'DS-MGR-01',
+          biodata: 'Farm Director at Nur Iman Orphanage Farm. Authorized for commercial egg revenue, feed replenishment orders, and alert approvals.',
+          createdAt: DateTime(2026, 1, 1),
+        );
+        final caretaker = AppUser(
+          uid: 'user_care_02',
+          email: 'caretaker@dusksense.org',
+          displayName: 'Pak Raden',
+          role: UserRole.caretaker,
+          assignedCoopId: 'coop_alpha',
+          phone: '+6019-8765432',
+          staffId: 'DS-CR-02',
+          biodata: 'Head Caretaker. Responsible for daily flock feeding, nest inspection, egg collection logs, and responding to alarms.',
+          createdAt: DateTime(2026, 1, 5),
+        );
+        await saveUserProfile(manager);
+        await saveUserProfile(caretaker);
+        debugPrint('[FirebaseService] Seeded default users into Firestore.');
+      }
+    } catch (e) {
+      debugPrint('[FirebaseService] ensureDefaultUsersSeeded notice: $e');
+    }
+  }
+
   // Save or Update Staff Profile in Firestore
   Future<void> saveUserProfile(AppUser user) async {
     if (_isFirebaseInitialized && _firestore != null) {

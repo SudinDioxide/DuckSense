@@ -22,66 +22,144 @@ class AlertsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Header
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Autonomous System Alerts & Push Logs',
-                      style: TextStyle(
-                        color: AppTheme.darkTextPrimary,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                    const Text(
-                      'Firebase Cloud Messaging (FCM) & Edge Trigger Dispatches',
-                      style: TextStyle(
-                        color: AppTheme.darkTextSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
+            // Page Header Hero Card (Unified Theme)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFF1E283C), Color(0xFF141A27)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.volume_up_rounded, size: 16, color: AppTheme.dangerRose),
-                      label: const Text('Test Predator Siren', style: TextStyle(color: AppTheme.dangerRose, fontSize: 12)),
-                      style: OutlinedButton.styleFrom(side: const BorderSide(color: AppTheme.dangerRose)),
-                      onPressed: () {
-                        coop.triggerTestPredator();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Simulated Edge AI predator audio spike & dispatched FCM push payload!'),
-                            backgroundColor: AppTheme.dangerRose,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFF26334D)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= 780;
+                  final titleSection = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [AppTheme.dangerRose, Color(0xFFB91C1C)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                        );
-                      },
-                    ),
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.warning_amber_rounded, size: 16, color: AppTheme.accentAmber),
-                      label: const Text('Test Ammonia Spike', style: TextStyle(color: AppTheme.accentAmber, fontSize: 12)),
-                      style: OutlinedButton.styleFrom(side: const BorderSide(color: AppTheme.accentAmber)),
-                      onPressed: () {
-                        coop.triggerTestHazard();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Simulated Ammonia threshold breach (>25 PPM) & ventilation fan override!'),
-                            backgroundColor: AppTheme.accentAmber,
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.dangerRose.withValues(alpha: 0.35),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                          child: Icon(Icons.notifications_active_rounded, color: Colors.white, size: 22),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Autonomous Alerts & Push Logs',
+                            style: TextStyle(
+                              color: AppTheme.darkTextPrimary,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.5,
+                            ),
                           ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ],
+                          SizedBox(height: 3),
+                          Text(
+                            'Firebase Cloud Messaging (FCM) & Edge Trigger Dispatches',
+                            style: TextStyle(
+                              color: AppTheme.darkTextSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
+
+                  final actions = Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.volume_up_rounded, size: 15, color: AppTheme.dangerRose),
+                        label: const Text('Test Predator Siren', style: TextStyle(color: AppTheme.dangerRose, fontSize: 12, fontWeight: FontWeight.w700)),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: AppTheme.dangerRose, width: 1.2),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () {
+                          coop.triggerTestPredator();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Simulated Edge AI predator audio spike & dispatched FCM push payload!'),
+                              backgroundColor: AppTheme.dangerRose,
+                            ),
+                          );
+                        },
+                      ),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.warning_amber_rounded, size: 15, color: AppTheme.accentAmber),
+                        label: const Text('Test Ammonia Spike', style: TextStyle(color: AppTheme.accentAmber, fontSize: 12, fontWeight: FontWeight.w700)),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: AppTheme.accentAmber, width: 1.2),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () {
+                          coop.triggerTestHazard();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Simulated Ammonia threshold breach (>25 PPM) & ventilation fan override!'),
+                              backgroundColor: AppTheme.accentAmber,
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  );
+
+                  if (isWide) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        titleSection,
+                        actions,
+                      ],
+                    );
+                  } else {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        titleSection,
+                        const SizedBox(height: 12),
+                        actions,
+                      ],
+                    );
+                  }
+                },
+              ),
             ),
             const SizedBox(height: 20),
 

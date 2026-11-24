@@ -7,7 +7,6 @@ import '../../widgets/sensor_gauge_card.dart';
 import '../../widgets/line_chart_widget.dart';
 import '../../widgets/live_camera_widget.dart';
 import '../../widgets/fan_control_card.dart';
-import '../staff/staff_management_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -26,263 +25,180 @@ class DashboardScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppTheme.darkBg,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Farm Coop Welcome Card
+            // Page Header Hero Card (Unified Theme)
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-                  colors: [
-                    Color(0xFF1F2B42),
-                    Color(0xFF141C2B),
-                  ],
+                  colors: [Color(0xFF1E283C), Color(0xFF141A27)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: const Color(0xFF2A3A59)),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: const Color(0xFF26334D)),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.3),
+                    color: Colors.black.withValues(alpha: 0.25),
                     blurRadius: 10,
-                    offset: const Offset(0, 3),
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
-              child: Row(
-                children: [
-                  // Cute Duck Avatar
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppTheme.duckYellow, AppTheme.duckYellowDark],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= 780;
+                  final titleSection = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [AppTheme.duckYellow, AppTheme.duckYellowDark],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.duckYellow.withValues(alpha: 0.35),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                          child: Icon(Icons.dashboard_rounded, color: Colors.black87, size: 22),
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppTheme.duckYellow.withValues(alpha: 0.35),
-                          blurRadius: 10,
-                          spreadRadius: 1,
-                        ),
-                      ],
-                    ),
-                    child: const Center(
-                      child: Icon(Icons.dashboard_rounded, color: Colors.black87, size: 26),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-
-                  // Greeting & Info
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Flexible(
-                              child: Text(
-                                auth.currentUser?.displayName ?? 'Farm Manager',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: AppTheme.darkTextPrimary,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -0.3,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                              decoration: BoxDecoration(
-                                color: AppTheme.duckYellow.withValues(alpha: 0.18),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.4)),
-                              ),
-                              child: Text(
-                                auth.currentUser?.roleDisplayName ?? 'Staff',
-                                style: const TextStyle(
-                                  color: AppTheme.duckYellow,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        const Text(
-                          'Coop Alpha • 450 Khaki Campbells',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppTheme.darkTextSecondary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          children: [
-                            Container(
-                              width: 6,
-                              height: 6,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppTheme.primaryEmerald,
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: AppTheme.primaryEmerald.withValues(alpha: 0.8),
-                                    blurRadius: 4,
-                                    spreadRadius: 1,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 5),
-                            const Text(
-                              'ESP32 Node 1 Online • TinyML Active',
-                              style: TextStyle(
-                                color: AppTheme.primaryEmerald,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (auth.isFarmManager) ...[
-                          const SizedBox(height: 6),
-                          InkWell(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const StaffManagementScreen()),
-                              );
-                            },
-                            borderRadius: BorderRadius.circular(8),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: AppTheme.duckYellow.withValues(alpha: 0.12),
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.35)),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.people_alt_rounded, size: 12, color: AppTheme.duckYellow),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    '${auth.staffList.length} Staff Enrolled • Manage',
-                                    style: const TextStyle(
-                                      color: AppTheme.duckYellow,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w800,
-                                    ),
-                                  ),
-                                  const Icon(Icons.chevron_right_rounded, size: 12, color: AppTheme.duckYellow),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Farm Staff & Add Employee Card (Manager Only)
-            if (auth.isFarmManager)
-              Container(
-                margin: const EdgeInsets.only(bottom: 12),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF222F47), Color(0xFF141C2B)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppTheme.duckYellow, width: 1.5),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppTheme.duckYellow.withValues(alpha: 0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Column(
+                      const SizedBox(width: 14),
+                      Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Row(
+                          Row(
                             children: [
-                              Icon(Icons.badge_outlined, color: AppTheme.duckYellow, size: 17),
-                              SizedBox(width: 6),
-                              Text(
-                                'Farm Staff Directory',
+                              const Text(
+                                'Coop Alpha Monitoring',
                                 style: TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 13,
+                                  color: AppTheme.darkTextPrimary,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.duckYellow.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.4)),
+                                ),
+                                child: Text(
+                                  auth.currentUser?.roleDisplayName ?? 'Staff',
+                                  style: const TextStyle(
+                                    color: AppTheme.duckYellow,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
                           const SizedBox(height: 3),
-                          Text(
-                            '${auth.staffList.length} Active Employees • RBAC Active',
-                            style: const TextStyle(
-                              color: AppTheme.duckYellow,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
+                          const Text(
+                            '450 Khaki Campbell Flock • Edge AI & IoT Environmental Telemetry',
+                            style: TextStyle(
+                              color: AppTheme.darkTextSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    ElevatedButton.icon(
-                      icon: const Icon(Icons.person_add_rounded, size: 16),
-                      label: const Text(
-                        'Add Employee',
-                        style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12),
-                      ),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.duckYellow,
-                        foregroundColor: Colors.black,
-                        elevation: 3,
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    ],
+                  );
+
+                  final actions = Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryEmerald.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: AppTheme.primaryEmerald.withValues(alpha: 0.4)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 6,
+                              height: 6,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppTheme.primaryEmerald,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Text(
+                              'IoT Core Online',
+                              style: TextStyle(color: AppTheme.primaryEmerald, fontSize: 11, fontWeight: FontWeight.w700),
+                            ),
+                          ],
                         ),
                       ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const StaffManagementScreen(openRegisterImmediately: true),
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF161E2E),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFF26334D)),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.sync_rounded, color: AppTheme.duckYellow, size: 14),
+                            const SizedBox(width: 5),
+                            Text(
+                              'Sync ${telemetry.timestamp.hour.toString().padLeft(2, '0')}:${telemetry.timestamp.minute.toString().padLeft(2, '0')}',
+                              style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+
+                  if (isWide) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        titleSection,
+                        actions,
+                      ],
+                    );
+                  } else {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        titleSection,
+                        const SizedBox(height: 12),
+                        actions,
+                      ],
+                    );
+                  }
+                },
               ),
+            ),
+            const SizedBox(height: 18),
 
             // Live Alert Banner if hazard present
             if (telemetry.hasHazard)

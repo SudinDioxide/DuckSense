@@ -35,10 +35,6 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     if (!isManager) {
       return Scaffold(
         backgroundColor: AppTheme.darkBg,
-        appBar: AppBar(
-          backgroundColor: const Color(0xFF141A27),
-          title: const Text('Access Restricted'),
-        ),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -97,113 +93,147 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.darkBg,
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF141A27),
-        elevation: 0,
-        title: const Row(
-          children: [
-            Icon(Icons.badge_outlined, color: AppTheme.duckYellow, size: 20),
-            SizedBox(width: 8),
-            Text(
-              'Staff & Employee Directory',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-                color: AppTheme.duckYellow,
-              ),
-            ),
-          ],
-        ),
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1, color: Color(0xFF26334D)),
-        ),
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.duckYellow,
-        foregroundColor: Colors.black,
-        icon: const Icon(Icons.person_add_rounded, size: 20),
-        label: const Text(
-          'Register Staff',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
-        ),
-        onPressed: () => _showRegisterStaffDialog(context),
-      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // RBAC Notice Header Card
+            // Page Header Hero Card (Unified Theme)
             Container(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
                   colors: [Color(0xFF1E283C), Color(0xFF141A27)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.3)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppTheme.duckYellow.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.admin_panel_settings_rounded, color: AppTheme.duckYellow, size: 24),
-                  ),
-                  const SizedBox(width: 12),
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Manager Privileges Active',
-                          style: TextStyle(
-                            color: AppTheme.darkTextPrimary,
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        SizedBox(height: 2),
-                        Text(
-                          'You have administrative authority to enroll new farm employees, update usernames, reset passwords, and edit staff biodata.',
-                          style: TextStyle(
-                            color: AppTheme.darkTextMuted,
-                            fontSize: 11,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
+                border: Border.all(color: const Color(0xFF26334D)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.25),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 14),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= 780;
+                  final titleSection = Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [AppTheme.duckYellow, AppTheme.duckYellowDark],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppTheme.duckYellow.withValues(alpha: 0.35),
+                              blurRadius: 8,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: const Center(
+                          child: Icon(Icons.badge_rounded, color: Colors.black87, size: 22),
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              const Text(
+                                'Staff & Employee Directory',
+                                style: TextStyle(
+                                  color: AppTheme.darkTextPrimary,
+                                  fontSize: 20,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: -0.5,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.duckYellow.withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(8),
+                                  border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.4)),
+                                ),
+                                child: Text(
+                                  '${staffList.length} Active',
+                                  style: const TextStyle(
+                                    color: AppTheme.duckYellow,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          const Text(
+                            'Role-Based Access Control (RBAC) & Cloud Firestore Registry',
+                            style: TextStyle(
+                              color: AppTheme.darkTextSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  );
 
-            // Big Prominent Add Employee Button
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton.icon(
-                icon: const Icon(Icons.person_add_alt_1_rounded, size: 20),
-                label: const Text(
-                  '+ ADD NEW EMPLOYEE / STAFF',
-                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 13, letterSpacing: 0.5),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppTheme.duckYellow,
-                  foregroundColor: Colors.black,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  elevation: 3,
-                ),
-                onPressed: () => _showRegisterStaffDialog(context),
+                  final actions = Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      ElevatedButton.icon(
+                        icon: const Icon(Icons.person_add_rounded, size: 15),
+                        label: const Text('Register Staff', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.duckYellow,
+                          foregroundColor: Colors.black,
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () => _showRegisterStaffDialog(context),
+                      ),
+                    ],
+                  );
+
+                  if (isWide) {
+                    return Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        titleSection,
+                        actions,
+                      ],
+                    );
+                  } else {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        titleSection,
+                        const SizedBox(height: 12),
+                        actions,
+                      ],
+                    );
+                  }
+                },
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 18),
 
             // Search & Filter Row
             Row(

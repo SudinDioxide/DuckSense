@@ -307,15 +307,14 @@ class PdfReportService {
           pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
-              _buildSignatureBox('Prepared By (Caretaker)', 'Pak Raden', 'Farm Operations Staff', dateOnlyFormat.format(now)),
-              _buildSignatureBox('Verified By (Farm Manager)', 'Ustaz Azman', 'Dual-Ledger Supervisor', dateOnlyFormat.format(now)),
-              _buildSignatureBox('Academic Supervisor', 'Dr. Shukri Bin Che Lah', 'FSKTM, UTHM', dateOnlyFormat.format(now)),
+              _buildSignatureBox('Prepared By (Caretaker)', 'Pak Raden', 'Farm Operations Staff', dateOnlyFormat.format(now), width: 235),
+              _buildSignatureBox('Verified By (Farm Manager)', 'Ustaz Azman', 'Dual-Ledger Supervisor', dateOnlyFormat.format(now), width: 235),
             ],
           ),
           pw.SizedBox(height: 12),
           pw.Center(
             child: pw.Text(
-              '*** OFFICIAL SYSTEM-GENERATED DOCUMENT • VERIFIED VIA DUCKSENSE BLOCK INTEGRITY ***',
+              '*** OFFICIAL SYSTEM-GENERATED DOCUMENT | VERIFIED VIA DUCKSENSE BLOCK INTEGRITY ***',
               style: const pw.TextStyle(fontSize: 7.5, color: subText),
             ),
           ),
@@ -369,9 +368,9 @@ class PdfReportService {
     );
   }
 
-  static pw.Widget _buildSignatureBox(String roleTitle, String name, String subtitle, String dateStr) {
+  static pw.Widget _buildSignatureBox(String roleTitle, String name, String subtitle, String dateStr, {double width = 235}) {
     return pw.Container(
-      width: 155,
+      width: width,
       padding: const pw.EdgeInsets.all(8),
       decoration: pw.BoxDecoration(
         border: pw.Border.all(color: const PdfColor.fromInt(0xFFCBD5E1), width: 0.8),

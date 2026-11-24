@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import '../firebase_options.dart';
@@ -228,6 +227,7 @@ class FirebaseService {
           assignedCoopId: 'coop_alpha',
           phone: '+6012-3456789',
           staffId: 'DS-MGR-01',
+          password: 'dusksense2026',
           biodata: 'Farm Director at Nur Iman Orphanage Farm. Authorized for commercial egg revenue, feed replenishment orders, and alert approvals.',
           createdAt: DateTime(2026, 1, 1),
         );
@@ -239,6 +239,7 @@ class FirebaseService {
           assignedCoopId: 'coop_alpha',
           phone: '+6019-8765432',
           staffId: 'DS-CR-02',
+          password: 'dusksense2026',
           biodata: 'Head Caretaker. Responsible for daily flock feeding, nest inspection, egg collection logs, and responding to alarms.',
           createdAt: DateTime(2026, 1, 5),
         );
@@ -251,41 +252,20 @@ class FirebaseService {
     }
   }
 
-  // Provision a new staff user in Firebase Authentication without signing out the current manager
-  Future<String?> createAuthUser({
-    required String email,
-    required String password,
-    required String displayName,
-  }) async {
-    if (!_isFirebaseInitialized) return null;
-    FirebaseApp? secondaryApp;
+  // Look up a user directly from Firestore by email
+  Future<AppUser?> getUserByEmail(String email) async {
+    if (!_isFirebaseInitialized || _firestore == null) return null;
     try {
-      final appName = 'SecondaryAuth_${DateTime.now().millisecondsSinceEpoch}';
-      secondaryApp = await Firebase.initializeApp(
-        name: appName,
-        options: Firebase.app().options,
-      );
-      final auth = FirebaseAuth.instanceFor(app: secondaryApp);
-      final credential = await auth.createUserWithEmailAndPassword(
-        email: email.trim(),
-        password: password,
-      );
-      if (credential.user != null) {
-        await credential.user!.updateDisplayName(displayName.trim());
-        return credential.user!.uid;
+      final snap = await _firestore!
+          .collection('users')
+          .where('email', isEqualTo: email.trim().toLowerCase())
+          .limit(1)
+          .get();
+      if (snap.docs.isNotEmpty) {
+        return AppUser.fromMap(snap.docs.first.data(), snap.docs.first.id);
       }
-    } on FirebaseAuthException catch (e) {
-      if (e.code == 'email-already-in-use') {
-        debugPrint('[FirebaseService] User already exists in Firebase Auth.');
-        return null;
-      }
-      rethrow;
-    } finally {
-      if (secondaryApp != null) {
-        try {
-          await secondaryApp.delete();
-        } catch (_) {}
-      }
+    } catch (e) {
+      debugPrint('[FirebaseService] getUserByEmail notice: $e');
     }
     return null;
   }
@@ -293,7 +273,7 @@ class FirebaseService {
   // Save or Update Staff Profile in Firestore
   Future<void> saveUserProfile(AppUser user) async {
     if (_isFirebaseInitialized && _firestore != null) {
-      await _firestore!.collection('users').doc(user.uid).set(user.toMap());
+      await _firestore!.collection('users').doc(user.uid).set(user.toMap(), SetOptions(merge: true));
     }
   }
 

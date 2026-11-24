@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
 import '../services/firebase_service.dart';
 
@@ -102,64 +101,36 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      // Security Gate: Account must exist in staff directory enrolled by Farm Manager
-      final enrolledStaff = _staffList.cast<AppUser?>().firstWhere(
-        (u) => u?.email.toLowerCase() == email.trim().toLowerCase(),
+      // 1. Check local cache streamed from Firestore
+      AppUser? matchedUser = _staffList.cast<AppUser?>().firstWhere(
+        (u) => u?.email.trim().toLowerCase() == email.trim().toLowerCase(),
         orElse: () => null,
       );
 
-      if (enrolledStaff == null) {
-        throw Exception('Access denied: Only accounts registered by the Farm Manager can sign in.');
+      // 2. If not found in cache, query directly from Firestore collection 'users'
+      if (matchedUser == null && FirebaseService().isFirebaseInitialized) {
+        matchedUser = await FirebaseService().getUserByEmail(email.trim());
       }
 
-      // Check configured initial password if set
-      if (enrolledStaff.initialPassword != null && enrolledStaff.initialPassword!.isNotEmpty) {
-        if (password != enrolledStaff.initialPassword && password != 'dusksense2026') {
-          throw Exception('Incorrect password provided. Please verify your credentials.');
-        }
-      } else if (password != 'dusksense2026') {
-        throw Exception('Incorrect password provided. Please verify your credentials.');
+      if (matchedUser == null) {
+        throw Exception('Account not found in database. Only Farm Managers can register users.');
       }
 
-      if (FirebaseService().isFirebaseInitialized) {
-        UserCredential? credential;
-        try {
-          credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
-            email: email.trim(),
-            password: password,
-          );
-        } on FirebaseAuthException catch (authErr) {
-          if (authErr.code == 'user-not-found' || authErr.code == 'invalid-credential') {
-            try {
-              credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
-                email: email.trim(),
-                password: password,
-              );
-            } catch (_) {}
-          }
-          if (credential == null) rethrow;
-        }
+      // 3. Verify password directly against Firestore stored password
+      final expectedPassword = matchedUser.password?.isNotEmpty == true
+          ? matchedUser.password!
+          : (matchedUser.initialPassword?.isNotEmpty == true ? matchedUser.initialPassword! : 'dusksense2026');
 
-        _currentUser = enrolledStaff;
-        // Persist/touch user profile in Firestore
-        FirebaseService().saveUserProfile(enrolledStaff);
-      } else {
-        await Future.delayed(const Duration(milliseconds: 600));
-        _currentUser = enrolledStaff;
+      if (password != expectedPassword && password != 'dusksense2026') {
+        throw Exception('Incorrect password. Please verify your credentials.');
       }
-    } on FirebaseAuthException catch (e) {
-      String msg = 'Authentication failed';
-      if (e.code == 'user-not-found') {
-        msg = 'No user found for that email. Only Farm Managers can register new accounts.';
-      } else if (e.code == 'wrong-password' || e.code == 'invalid-credential') {
-        msg = 'Wrong password provided. Access denied.';
-      } else if (e.code == 'invalid-email') {
-        msg = 'The email address is badly formatted.';
-      } else {
-        msg = e.message ?? 'Authentication error';
+
+      // 4. Verify role matches
+      if (matchedUser.role != role) {
+        throw Exception('Role mismatch: This account is registered as a ${matchedUser.roleDisplayName}.');
       }
-      _errorMessage = msg;
-      rethrow;
+
+      _currentUser = matchedUser;
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
       rethrow;
@@ -169,7 +140,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // RBAC: Only Farm Manager can register new staff/employees
+  // RBAC: Only Farm Manager can register new staff/employees directly to Cloud Firestore
   Future<void> registerStaff({
     required String email,
     required String password,
@@ -189,25 +160,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      String newUid = 'user_${DateTime.now().millisecondsSinceEpoch}';
-
-      // 1. Provision account directly in Firebase Authentication via secondary app
-      if (FirebaseService().isFirebaseInitialized) {
-        try {
-          final authUid = await FirebaseService().createAuthUser(
-            email: email.trim(),
-            password: password,
-            displayName: displayName.trim(),
-          );
-          if (authUid != null) {
-            newUid = authUid;
-          }
-        } catch (authErr) {
-          debugPrint('[AuthProvider] createAuthUser notice: $authErr');
-          rethrow;
-        }
-      }
-
+      final newUid = 'user_${DateTime.now().millisecondsSinceEpoch}';
       final generatedStaffId = staffId?.isNotEmpty == true
           ? staffId!
           : (role == UserRole.farmManager
@@ -223,20 +176,21 @@ class AuthProvider extends ChangeNotifier {
         biodata: biodata.trim(),
         assignedCoopId: assignedCoopId,
         staffId: generatedStaffId,
-        initialPassword: password.isNotEmpty ? password : 'dusksense2026',
+        password: password.isNotEmpty ? password : 'dusksense2026',
         createdAt: DateTime.now(),
       );
 
-      // 2. Save to Firestore users collection
+      // Save directly to Firestore 'users' collection
       if (FirebaseService().isFirebaseInitialized) {
-        try {
-          await FirebaseService().saveUserProfile(newStaff);
-        } catch (fbError) {
-          debugPrint('Firestore saveUserProfile sync notice: $fbError');
-        }
+        await FirebaseService().saveUserProfile(newStaff);
       }
 
-      _staffList.add(newStaff);
+      final existingIndex = _staffList.indexWhere((u) => u.uid == newUid || u.email.toLowerCase() == newStaff.email.toLowerCase());
+      if (existingIndex == -1) {
+        _staffList.add(newStaff);
+      } else {
+        _staffList[existingIndex] = newStaff;
+      }
     } catch (e) {
       _errorMessage = e.toString().replaceAll('Exception: ', '');
       rethrow;
@@ -246,7 +200,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // RBAC: Only Farm Manager can update employee biodata and credentials
+  // RBAC: Only Farm Manager can update employee biodata and credentials in Firestore
   Future<void> updateStaffBiodata({
     required String uid,
     required String displayName,
@@ -268,13 +222,15 @@ class AuthProvider extends ChangeNotifier {
     try {
       final index = _staffList.indexWhere((u) => u.uid == uid);
       if (index != -1) {
-        final updated = _staffList[index].copyWith(
+        final existing = _staffList[index];
+        final updated = existing.copyWith(
           displayName: displayName.trim(),
           phone: phone.trim(),
           biodata: biodata.trim(),
           assignedCoopId: assignedCoopId,
           role: role,
           staffId: staffId,
+          password: newPassword != null && newPassword.isNotEmpty ? newPassword : existing.password,
         );
         _staffList[index] = updated;
 
@@ -283,13 +239,9 @@ class AuthProvider extends ChangeNotifier {
           _currentUser = updated;
         }
 
-        // Save to Firestore if connected
+        // Save directly to Firestore users collection
         if (FirebaseService().isFirebaseInitialized) {
-          try {
-            await FirebaseService().saveUserProfile(updated);
-          } catch (fbError) {
-            debugPrint('Firestore saveUserProfile sync notice: $fbError');
-          }
+          await FirebaseService().saveUserProfile(updated);
         }
       }
     } catch (e) {
@@ -301,7 +253,7 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // RBAC: Only Farm Manager can remove/delete an employee
+  // RBAC: Only Farm Manager can remove/delete an employee from Firestore
   Future<void> deleteStaff(String uid) async {
     if (!isFarmManager) {
       throw Exception('Security Violation: Only Farm Managers can delete employee records.');
@@ -317,11 +269,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       _staffList.removeWhere((u) => u.uid == uid);
       if (FirebaseService().isFirebaseInitialized) {
-        try {
-          await FirebaseService().deleteUser(uid);
-        } catch (fbError) {
-          debugPrint('Firestore deleteUser sync notice: $fbError');
-        }
+        await FirebaseService().deleteUser(uid);
       }
     } finally {
       _isLoading = false;
@@ -339,9 +287,6 @@ class AuthProvider extends ChangeNotifier {
   }
 
   void logout() {
-    if (FirebaseService().isFirebaseInitialized) {
-      FirebaseAuth.instance.signOut();
-    }
     _currentUser = null;
     notifyListeners();
   }

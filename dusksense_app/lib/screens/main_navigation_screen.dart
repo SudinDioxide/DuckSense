@@ -174,19 +174,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 ),
               ),
 
-              // Dedicated Live Camera Feed Shortcut
-              IconButton(
-                icon: const Icon(Icons.videocam_rounded, color: AppTheme.duckYellow, size: 21),
-                tooltip: 'Live Video Feed (ESP32-CAM)',
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                constraints: const BoxConstraints(),
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const LiveVideoScreen()),
-                  );
-                },
-              ),
+              // Dedicated Live Camera Feed Shortcut (Desktop only; mobile uses embedded stream on dashboard)
+              if (isDesktop)
+                IconButton(
+                  icon: const Icon(Icons.videocam_rounded, color: AppTheme.duckYellow, size: 21),
+                  tooltip: 'Live Video Feed (ESP32-CAM)',
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  constraints: const BoxConstraints(),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LiveVideoScreen()),
+                    );
+                  },
+                ),
               const SizedBox(width: 4),
 
               // Logout Button

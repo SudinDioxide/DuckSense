@@ -12,6 +12,9 @@ class SensorGaugeCard extends StatelessWidget {
   final bool isWarning;
   final String? subtitle;
   final double? progress;
+  final String? trendText;
+  final IconData? trendIcon;
+  final Color? trendColor;
 
   const SensorGaugeCard({
     super.key,
@@ -25,6 +28,9 @@ class SensorGaugeCard extends StatelessWidget {
     this.isWarning = false,
     this.subtitle,
     this.progress,
+    this.trendText,
+    this.trendIcon,
+    this.trendColor,
   });
 
   @override
@@ -159,17 +165,44 @@ class SensorGaugeCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (subtitle != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  subtitle!,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppTheme.darkTextMuted,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w500,
-                  ),
+              if (subtitle != null || trendText != null) ...[
+                const SizedBox(height: 5),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    if (subtitle != null)
+                      Expanded(
+                        child: Text(
+                          subtitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppTheme.darkTextMuted,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ),
+                    if (trendText != null) ...[
+                      const SizedBox(width: 4),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (trendIcon != null)
+                            Icon(trendIcon, size: 10, color: trendColor ?? AppTheme.primaryEmerald),
+                          const SizedBox(width: 2),
+                          Text(
+                            trendText!,
+                            style: TextStyle(
+                              color: trendColor ?? AppTheme.primaryEmerald,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
                 ),
               ],
             ],

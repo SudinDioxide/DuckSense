@@ -8,8 +8,15 @@ import '../../widgets/line_chart_widget.dart';
 import '../../widgets/live_camera_widget.dart';
 import '../../widgets/fan_control_card.dart';
 
-class DashboardScreen extends StatelessWidget {
+class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
+
+  @override
+  State<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends State<DashboardScreen> {
+  bool _demoTriggersExpanded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -270,125 +277,195 @@ class DashboardScreen extends StatelessWidget {
                 ),
               ),
 
-            // Compact Edge AI Quick Simulator Chips
+            // Collapsible Viva Simulation & Demo Controls
             Container(
               margin: const EdgeInsets.only(bottom: 12),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: const Color(0xFF161E2E),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFF26334D)),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: _demoTriggersExpanded
+                      ? AppTheme.duckYellow.withValues(alpha: 0.5)
+                      : const Color(0xFF26334D),
+                ),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Row(
-                    children: [
-                      Icon(Icons.tune_rounded, size: 14, color: AppTheme.duckYellow),
-                      SizedBox(width: 6),
-                      Text(
-                        'Demo Quick Triggers:',
-                        style: TextStyle(
-                          color: AppTheme.duckYellow,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        InkWell(
-                          onTap: () => coop.triggerTestPredator(),
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                  InkWell(
+                    onTap: () => setState(() => _demoTriggersExpanded = !_demoTriggersExpanded),
+                    borderRadius: BorderRadius.circular(14),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(5),
                             decoration: BoxDecoration(
-                              color: AppTheme.purpleInfaq.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppTheme.purpleInfaq.withValues(alpha: 0.5)),
+                              color: AppTheme.duckYellow.withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(8),
                             ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: const Icon(Icons.science_rounded, size: 14, color: AppTheme.duckYellow),
+                          ),
+                          const SizedBox(width: 10),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Icon(Icons.warning_amber_rounded, size: 13, color: AppTheme.purpleInfaq),
-                                SizedBox(width: 5),
                                 Text(
-                                  'Predator (94%)',
-                                  style: TextStyle(fontSize: 11, color: AppTheme.purpleInfaq, fontWeight: FontWeight.w700),
+                                  'Viva Simulation & Demo Controls',
+                                  style: TextStyle(
+                                    color: AppTheme.duckYellow,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  'Inject Edge AI audio predator spikes or ammonia threshold breaches',
+                                  style: TextStyle(
+                                    color: AppTheme.darkTextMuted,
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        InkWell(
-                          onTap: () => coop.triggerTestHazard(),
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                             decoration: BoxDecoration(
-                              color: AppTheme.dangerRose.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppTheme.dangerRose.withValues(alpha: 0.5)),
-                            ),
-                            child: const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.air_rounded, size: 13, color: AppTheme.dangerRose),
-                                SizedBox(width: 5),
-                                Text(
-                                  'Ammonia (27 PPM)',
-                                  style: TextStyle(fontSize: 11, color: AppTheme.dangerRose, fontWeight: FontWeight.w700),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        InkWell(
-                          onTap: () {
-                            coop.toggleManualOverride(false);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text('Coop restored to nominal baseline.'),
-                                duration: Duration(seconds: 2),
-                                behavior: SnackBarBehavior.floating,
+                              color: _demoTriggersExpanded
+                                  ? AppTheme.duckYellow.withValues(alpha: 0.2)
+                                  : const Color(0xFF1E283C),
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: _demoTriggersExpanded
+                                    ? AppTheme.duckYellow.withValues(alpha: 0.4)
+                                    : const Color(0xFF26334D),
                               ),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: AppTheme.primaryEmerald.withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppTheme.primaryEmerald.withValues(alpha: 0.5)),
                             ),
-                            child: const Row(
+                            child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.check_circle_outline_rounded, size: 13, color: AppTheme.primaryEmerald),
-                                SizedBox(width: 5),
                                 Text(
-                                  'Normal',
-                                  style: TextStyle(fontSize: 11, color: AppTheme.primaryEmerald, fontWeight: FontWeight.w700),
+                                  _demoTriggersExpanded ? 'Close' : 'Simulate',
+                                  style: TextStyle(
+                                    color: _demoTriggersExpanded ? AppTheme.duckYellow : AppTheme.darkTextSecondary,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(width: 3),
+                                Icon(
+                                  _demoTriggersExpanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                                  size: 14,
+                                  color: _demoTriggersExpanded ? AppTheme.duckYellow : AppTheme.darkTextSecondary,
                                 ),
                               ],
                             ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
+                  if (_demoTriggersExpanded) ...[
+                    const Divider(height: 1, color: Color(0xFF26334D)),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            InkWell(
+                              onTap: () => coop.triggerTestPredator(),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.purpleInfaq.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: AppTheme.purpleInfaq.withValues(alpha: 0.5)),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.warning_amber_rounded, size: 14, color: AppTheme.purpleInfaq),
+                                    SizedBox(width: 6),
+                                    Text(
+                                      'Test Predator Siren (94%)',
+                                      style: TextStyle(fontSize: 11, color: AppTheme.purpleInfaq, fontWeight: FontWeight.w700),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            InkWell(
+                              onTap: () => coop.triggerTestHazard(),
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.dangerRose.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: AppTheme.dangerRose.withValues(alpha: 0.5)),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.air_rounded, size: 14, color: AppTheme.dangerRose),
+                                    SizedBox(width: 6),
+                                    Text(
+                                      'Test Ammonia Spike (27 PPM)',
+                                      style: TextStyle(fontSize: 11, color: AppTheme.dangerRose, fontWeight: FontWeight.w700),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            InkWell(
+                              onTap: () {
+                                coop.toggleManualOverride(false);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    content: Text('Coop restored to nominal baseline.'),
+                                    duration: Duration(seconds: 2),
+                                    behavior: SnackBarBehavior.floating,
+                                  ),
+                                );
+                              },
+                              borderRadius: BorderRadius.circular(10),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: AppTheme.primaryEmerald.withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(10),
+                                  border: Border.all(color: AppTheme.primaryEmerald.withValues(alpha: 0.5)),
+                                ),
+                                child: const Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(Icons.check_circle_outline_rounded, size: 14, color: AppTheme.primaryEmerald),
+                                    SizedBox(width: 6),
+                                    Text(
+                                      'Reset to Normal',
+                                      style: TextStyle(fontSize: 11, color: AppTheme.primaryEmerald, fontWeight: FontWeight.w700),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
 
-            // 4 Realtime Telemetry Metric Cards Grid
+            // 4 Realtime Telemetry Metric Cards Grid with Micro-Trends
             LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth > 700;
@@ -398,7 +475,7 @@ class DashboardScreen extends StatelessWidget {
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
-                  childAspectRatio: isWide ? 1.5 : 1.35,
+                  childAspectRatio: isWide ? 1.48 : 1.32,
                   children: [
                     SensorGaugeCard(
                       title: 'Ammonia (MQ-137)',
@@ -413,6 +490,9 @@ class DashboardScreen extends StatelessWidget {
                       isWarning: telemetry.isAmmoniaWarning,
                       subtitle: 'Ideal: <20.0 PPM',
                       progress: ammoniaProgress,
+                      trendText: telemetry.isAmmoniaHazard ? 'Spike' : 'Steady',
+                      trendIcon: telemetry.isAmmoniaHazard ? Icons.trending_up_rounded : Icons.trending_flat_rounded,
+                      trendColor: telemetry.isAmmoniaHazard ? AppTheme.dangerRose : AppTheme.primaryEmerald,
                     ),
                     SensorGaugeCard(
                       title: 'Temperature (DHT22)',
@@ -427,6 +507,9 @@ class DashboardScreen extends StatelessWidget {
                       isWarning: telemetry.isTempWarning,
                       subtitle: 'Ideal: 20 - 30 °C',
                       progress: tempProgress,
+                      trendText: telemetry.isTempHazard ? 'Rising' : 'Steady',
+                      trendIcon: telemetry.isTempHazard ? Icons.trending_up_rounded : Icons.trending_flat_rounded,
+                      trendColor: telemetry.isTempHazard ? AppTheme.dangerRose : AppTheme.primaryEmerald,
                     ),
                     SensorGaugeCard(
                       title: 'Humidity (DHT22)',
@@ -438,6 +521,9 @@ class DashboardScreen extends StatelessWidget {
                       isWarning: telemetry.humidityRh > 80,
                       subtitle: 'Target: 60 - 75%',
                       progress: humProgress,
+                      trendText: telemetry.humidityRh > 80 ? 'High' : 'Optimal',
+                      trendIcon: telemetry.humidityRh > 80 ? Icons.trending_up_rounded : Icons.check_circle_outline_rounded,
+                      trendColor: telemetry.humidityRh > 80 ? AppTheme.accentAmber : AppTheme.infoSky,
                     ),
                     SensorGaugeCard(
                       title: 'Predator AI (INMP441)',
@@ -449,6 +535,9 @@ class DashboardScreen extends StatelessWidget {
                       isHazard: telemetry.predatorDetected,
                       subtitle: 'TinyML 16kHz DMA',
                       progress: predatorProgress,
+                      trendText: telemetry.predatorDetected ? 'Alert' : 'Quiet',
+                      trendIcon: telemetry.predatorDetected ? Icons.warning_rounded : Icons.verified_rounded,
+                      trendColor: telemetry.predatorDetected ? AppTheme.dangerRose : AppTheme.primaryEmerald,
                     ),
                   ],
                 );

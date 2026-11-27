@@ -90,11 +90,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= 850;
 
-        // Screens list adapts based on Role and Device (Dual-Ledger Inventory is desktop-only)
+        // Screens list adapts based on Role (Dual-Ledger is fully responsive across mobile and desktop)
         final screens = [
           const DashboardScreen(),
           if (isManager) const StaffManagementScreen(),
-          if (isDesktop) const InventoryScreen(),
+          const InventoryScreen(),
           const AlertsScreen(),
         ];
 
@@ -301,6 +301,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           selectedIcon: Icon(Icons.people_rounded, color: AppTheme.duckYellow, size: 22),
                           label: 'Staff',
                         ),
+                      const NavigationDestination(
+                        icon: Icon(Icons.egg_outlined, size: 20),
+                        selectedIcon: Icon(Icons.egg_rounded, color: AppTheme.duckYellow, size: 22),
+                        label: 'Dual-Ledger',
+                      ),
                       NavigationDestination(
                         icon: Badge(
                           isLabelVisible: unacknowledgedAlerts > 0,

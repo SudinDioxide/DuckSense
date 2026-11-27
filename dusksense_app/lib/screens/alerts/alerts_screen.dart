@@ -141,6 +141,24 @@ class AlertsScreen extends StatelessWidget {
                           );
                         },
                       ),
+                      OutlinedButton.icon(
+                        icon: const Icon(Icons.check_circle_outline_rounded, size: 15, color: AppTheme.primaryEmerald),
+                        label: const Text('Reset Normal', style: TextStyle(color: AppTheme.primaryEmerald, fontSize: 12, fontWeight: FontWeight.w700)),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: AppTheme.primaryEmerald, width: 1.2),
+                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () {
+                          coop.resetSimulation();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Coop telemetry and actuators restored to nominal safe baseline.'),
+                              backgroundColor: AppTheme.primaryEmerald,
+                            ),
+                          );
+                        },
+                      ),
                     ],
                   );
 

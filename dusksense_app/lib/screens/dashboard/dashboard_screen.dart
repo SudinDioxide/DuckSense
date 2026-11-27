@@ -426,11 +426,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             const SizedBox(width: 8),
                             InkWell(
                               onTap: () {
-                                coop.toggleManualOverride(false);
+                                coop.resetSimulation();
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
-                                    content: Text('Coop restored to nominal baseline.'),
+                                    content: Text('Coop telemetry and actuators restored to nominal safe baseline.'),
                                     duration: Duration(seconds: 2),
+                                    backgroundColor: AppTheme.primaryEmerald,
                                     behavior: SnackBarBehavior.floating,
                                   ),
                                 );

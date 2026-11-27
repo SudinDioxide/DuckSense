@@ -290,6 +290,32 @@ class CoopProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Reset Simulation back to Nominal Safe Baseline
+  void resetSimulation() {
+    _currentTelemetry = TelemetryData(
+      temperatureC: 28.4,
+      humidityRh: 65.2,
+      ammoniaPpm: 14.5,
+      timestamp: DateTime.now(),
+      predatorConfidence: 0.02,
+      predatorDetected: false,
+      uptimeSec: _currentTelemetry.uptimeSec + 5,
+    );
+    _telemetryHistory.add(_currentTelemetry);
+    if (_telemetryHistory.length > 30) {
+      _telemetryHistory.removeAt(0);
+    }
+    _currentActuator = ActuatorState(
+      exhaustFan: false,
+      fanSpeed: 0,
+      siren: false,
+      manualOverride: false,
+      mode: 'AUTOMATIC_AI',
+      lastUpdated: DateTime.now(),
+    );
+    notifyListeners();
+  }
+
   void acknowledgeAlert(String alertId, String userName) {
     final idx = _alerts.indexWhere((a) => a.id == alertId);
     if (idx != -1) {

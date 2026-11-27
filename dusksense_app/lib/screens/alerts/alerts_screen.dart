@@ -254,25 +254,18 @@ class AlertsScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      alert.title,
-                                      style: const TextStyle(
-                                        color: AppTheme.darkTextPrimary,
-                                        fontWeight: FontWeight.w700,
-                                        fontSize: 14,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    DateFormat('hh:mm a • dd MMM').format(alert.timestamp),
-                                    style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11),
-                                  ),
-                                ],
+                              Text(
+                                alert.title,
+                                style: const TextStyle(
+                                  color: AppTheme.darkTextPrimary,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                DateFormat('hh:mm a • dd MMM yyyy').format(alert.timestamp),
+                                style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11),
                               ),
                               const SizedBox(height: 6),
                               Text(

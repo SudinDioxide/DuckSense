@@ -150,20 +150,21 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            const Text(
+                              'Staff & Employee Directory',
+                              style: TextStyle(
+                                color: AppTheme.darkTextPrimary,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
                             Wrap(
                               spacing: 8,
                               runSpacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                const Text(
-                                  'Staff & Employee Directory',
-                                  style: TextStyle(
-                                    color: AppTheme.darkTextPrimary,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.5,
-                                  ),
-                                ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
@@ -180,18 +181,15 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
                                     ),
                                   ),
                                 ),
+                                const Text(
+                                  'RBAC & Cloud Firestore',
+                                  style: TextStyle(
+                                    color: AppTheme.darkTextSecondary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
                               ],
-                            ),
-                            const SizedBox(height: 3),
-                            const Text(
-                              'Role-Based Access Control (RBAC) & Cloud Firestore Registry',
-                              style: TextStyle(
-                                color: AppTheme.darkTextSecondary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),

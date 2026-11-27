@@ -97,7 +97,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
-                  childAspectRatio: isWide ? 1.45 : (isMid ? 1.35 : 1.25),
+                  childAspectRatio: isWide ? 1.45 : (isMid ? 1.35 : 1.10),
                   children: [
                     _buildSummaryCard(
                       title: 'Total Eggs Harvested',
@@ -507,9 +507,8 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           const SizedBox(height: 8),
           const Divider(height: 1, color: Color(0xFF26334D)),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 16,
-            runSpacing: 6,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildAuditChip(
                 label: 'Audit Equation',
@@ -517,6 +516,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 icon: Icons.balance_rounded,
                 color: AppTheme.duckYellow,
               ),
+              const SizedBox(height: 6),
               _buildAuditChip(
                 label: 'SDG 2 Social Impact',
                 value: '$mealsProvided high-protein meals provided to verified Asnaf & orphanages',
@@ -537,17 +537,28 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     required Color color,
   }) {
     return Row(
-      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 13, color: color),
-        const SizedBox(width: 5),
-        Text(
-          '$label: ',
-          style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(icon, size: 14, color: color),
         ),
-        Text(
-          value,
-          style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 11, fontWeight: FontWeight.w500),
+        const SizedBox(width: 7),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: '$label: ',
+                  style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.w700),
+                ),
+                TextSpan(
+                  text: value,
+                  style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 11, fontWeight: FontWeight.w500),
+                ),
+              ],
+            ),
+          ),
         ),
       ],
     );
@@ -577,146 +588,161 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppTheme.darkCardBorder),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: LayoutBuilder(
+        builder: (context, chartBox) {
+          final isCompact = chartBox.maxWidth < 480;
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: AppTheme.accentAmber.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Icon(Icons.bar_chart_rounded, color: AppTheme.accentAmber, size: 18),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: AppTheme.accentAmber.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Icon(Icons.bar_chart_rounded, color: AppTheme.accentAmber, size: 18),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        hasDuplicateDates && recentCollections.length < 7
+                            ? 'Egg Harvest Yield (Recent Batches)'
+                            : '7-Day Egg Harvest Yield',
+                        style: const TextStyle(
+                          color: AppTheme.darkTextPrimary,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Text(
-                    hasDuplicateDates && recentCollections.length < 7
-                        ? 'Egg Harvest Yield (Recent Batches)'
-                        : '7-Day Egg Harvest Yield',
-                    style: const TextStyle(
-                      color: AppTheme.darkTextPrimary,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 14,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: AppTheme.primaryEmerald.withValues(alpha: 0.15),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      'Avg: ${(inv.totalEggsCollected / (inv.eggCollections.isEmpty ? 1 : inv.eggCollections.length)).toStringAsFixed(0)} ${hasDuplicateDates ? "eggs/batch" : "eggs/day"}',
+                      style: const TextStyle(color: AppTheme.primaryEmerald, fontSize: 11, fontWeight: FontWeight.w700),
                     ),
                   ),
                 ],
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryEmerald.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  'Avg: ${(inv.totalEggsCollected / (inv.eggCollections.isEmpty ? 1 : inv.eggCollections.length)).toStringAsFixed(0)} ${hasDuplicateDates ? "eggs/batch" : "eggs/day"}',
-                  style: const TextStyle(color: AppTheme.primaryEmerald, fontSize: 11, fontWeight: FontWeight.w700),
-                ),
+              const SizedBox(height: 6),
+              Text(
+                hasDuplicateDates
+                    ? 'Harvest batch volume from Coop Alpha nesting boxes'
+                    : 'Daily collection volume from Coop Alpha nesting boxes',
+                style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            hasDuplicateDates
-                ? 'Harvest batch volume from Coop Alpha nesting boxes'
-                : 'Daily collection volume from Coop Alpha nesting boxes',
-            style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
-          ),
-          const SizedBox(height: 18),
-          SizedBox(
-            height: 190,
-            child: recentCollections.isEmpty
-                ? const Center(child: Text('No harvest history recorded yet.', style: TextStyle(color: AppTheme.darkTextMuted)))
-                : Padding(
-                    padding: const EdgeInsets.only(top: 8, right: 8),
-                    child: BarChart(
-                      BarChartData(
-                        maxY: maxYCeiling,
-                        barTouchData: BarTouchData(
-                          touchTooltipData: BarTouchTooltipData(
-                            getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                              final item = recentCollections[group.x.toInt()];
-                              final batchPrefix = hasDuplicateDates ? 'Batch #${group.x.toInt() + 1} - ' : '';
-                              return BarTooltipItem(
-                                '$batchPrefix${DateFormat('dd MMM yyyy').format(item.date)}\nTotal: ${item.totalEggs} eggs\nGood: ${item.goodEggs} | Damaged: ${item.damagedEggs}',
-                                const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                              );
-                            },
-                          ),
-                        ),
-                        titlesData: FlTitlesData(
-                          show: true,
-                          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                          leftTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              reservedSize: 42,
-                              interval: yInterval,
-                              getTitlesWidget: (value, meta) {
-                                if (value > computedMaxY + 0.1) return const SizedBox.shrink();
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: Text(
-                                    '${value.toInt()}',
-                                    textAlign: TextAlign.right,
-                                    style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 9, fontWeight: FontWeight.w600),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                          bottomTitles: AxisTitles(
-                            sideTitles: SideTitles(
-                              showTitles: true,
-                              reservedSize: 28,
-                              getTitlesWidget: (value, meta) {
-                                final index = value.toInt();
-                                if (index < 0 || index >= recentCollections.length) return const SizedBox.shrink();
-                                final item = recentCollections[index];
-                                final dateText = DateFormat('d MMM').format(item.date);
-                                final label = hasDuplicateDates ? '$dateText (B${index + 1})' : dateText;
-                                return Padding(
-                                  padding: const EdgeInsets.only(top: 6),
-                                  child: Text(
-                                    label,
-                                    textAlign: TextAlign.center,
-                                    style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 10, fontWeight: FontWeight.w600),
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                        ),
-                        gridData: FlGridData(
-                          show: true,
-                          drawVerticalLine: false,
-                          getDrawingHorizontalLine: (value) => const FlLine(color: AppTheme.darkCardBorder, strokeWidth: 0.8),
-                        ),
-                        borderData: FlBorderData(show: false),
-                        barGroups: List.generate(recentCollections.length, (i) {
-                          final item = recentCollections[i];
-                          return BarChartGroupData(
-                            x: i,
-                            barRods: [
-                              BarChartRodData(
-                                toY: item.totalEggs.toDouble(),
-                                color: AppTheme.primaryTeal,
-                                width: recentCollections.length <= 3 ? 24 : 16,
-                                borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 190,
+                child: recentCollections.isEmpty
+                    ? const Center(child: Text('No harvest history recorded yet.', style: TextStyle(color: AppTheme.darkTextMuted)))
+                    : Padding(
+                        padding: const EdgeInsets.only(top: 8, right: 8),
+                        child: BarChart(
+                          BarChartData(
+                            maxY: maxYCeiling,
+                            barTouchData: BarTouchData(
+                              touchTooltipData: BarTouchTooltipData(
+                                getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                                  final item = recentCollections[group.x.toInt()];
+                                  final batchPrefix = 'Batch #${group.x.toInt() + 1} • ';
+                                  return BarTooltipItem(
+                                    '$batchPrefix${DateFormat('dd MMM yyyy').format(item.date)}\nTotal: ${item.totalEggs} eggs\nGood: ${item.goodEggs} | Damaged: ${item.damagedEggs}',
+                                    const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                                  );
+                                },
                               ),
-                            ],
-                          );
-                        }),
+                            ),
+                            titlesData: FlTitlesData(
+                              show: true,
+                              topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                              leftTitles: AxisTitles(
+                                sideTitles: SideTitles(
+                                  showTitles: true,
+                                  reservedSize: 42,
+                                  interval: yInterval,
+                                  getTitlesWidget: (value, meta) {
+                                    if (value > computedMaxY + 0.1) return const SizedBox.shrink();
+                                    return Padding(
+                                      padding: const EdgeInsets.only(right: 6),
+                                      child: Text(
+                                        '${value.toInt()}',
+                                        textAlign: TextAlign.right,
+                                        style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 9, fontWeight: FontWeight.w600),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                              bottomTitles: AxisTitles(
+                                sideTitles: SideTitles(
+                                  showTitles: true,
+                                  reservedSize: 28,
+                                  getTitlesWidget: (value, meta) {
+                                    final index = value.toInt();
+                                    if (index < 0 || index >= recentCollections.length) return const SizedBox.shrink();
+                                    final item = recentCollections[index];
+                                    final dateText = DateFormat('d MMM').format(item.date);
+                                    // Use compact B1, B2 labels on mobile so dates don't horizontally collide
+                                    final label = isCompact ? 'B${index + 1}' : (hasDuplicateDates ? '$dateText (B${index + 1})' : dateText);
+                                    return Padding(
+                                      padding: const EdgeInsets.only(top: 6),
+                                      child: Text(
+                                        label,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 10, fontWeight: FontWeight.w600),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ),
+                            ),
+                            gridData: FlGridData(
+                              show: true,
+                              drawVerticalLine: false,
+                              getDrawingHorizontalLine: (value) => const FlLine(color: AppTheme.darkCardBorder, strokeWidth: 0.8),
+                            ),
+                            borderData: FlBorderData(show: false),
+                            barGroups: List.generate(recentCollections.length, (i) {
+                              final item = recentCollections[i];
+                              return BarChartGroupData(
+                                x: i,
+                                barRods: [
+                                  BarChartRodData(
+                                    toY: item.totalEggs.toDouble(),
+                                    color: AppTheme.primaryTeal,
+                                    width: recentCollections.length <= 3 ? 24 : (isCompact ? 18 : 16),
+                                    borderRadius: const BorderRadius.vertical(top: Radius.circular(5)),
+                                  ),
+                                ],
+                              );
+                            }),
+                          ),
+                        ),
                       ),
-                    ),
+              ),
+              if (isCompact && recentCollections.isNotEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Batches B1 to B4 • Tap any bar for date and harvest yield details',
+                    style: TextStyle(color: AppTheme.darkTextMuted, fontSize: 10),
                   ),
-          ),
-        ],
+                ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -850,7 +876,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     required Color color,
   }) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppTheme.darkCard,
         borderRadius: BorderRadius.circular(16),
@@ -861,6 +887,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
@@ -871,9 +898,11 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
-                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                  softWrap: true,
                 ),
               ),
+              const SizedBox(width: 4),
               Icon(icon, color: color, size: 18),
             ],
           ),
@@ -884,10 +913,12 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 value,
                 style: const TextStyle(
                   color: AppTheme.darkTextPrimary,
-                  fontSize: 20,
+                  fontSize: 19,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.5,
                 ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
               const SizedBox(height: 2),
               Text(
@@ -897,7 +928,8 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   fontSize: 10,
                   fontWeight: FontWeight.w600,
                 ),
-                overflow: TextOverflow.ellipsis,
+                maxLines: 2,
+                softWrap: true,
               ),
             ],
           ),
@@ -926,75 +958,98 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
         border: Border.all(color: AppTheme.darkCardBorder),
       ),
       child: ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         itemCount: list.length,
-        separatorBuilder: (_, __) => const Divider(color: AppTheme.darkCardBorder, height: 1),
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           final item = list[index];
-          return ListTile(
-            contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            leading: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppTheme.purpleInfaq.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.volunteer_activism_rounded, color: AppTheme.purpleInfaq, size: 22),
+          return Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF161E2E),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF26334D)),
             ),
-            title: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    item.beneficiaryName,
-                    style: const TextStyle(
-                      color: AppTheme.darkTextPrimary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.purpleInfaq.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.volunteer_activism_rounded, color: AppTheme.purpleInfaq, size: 20),
                     ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.beneficiaryName,
+                            style: const TextStyle(
+                              color: AppTheme.darkTextPrimary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppTheme.purpleInfaq.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              item.beneficiaryCategory,
+                              style: const TextStyle(color: AppTheme.purpleInfaq, fontSize: 10, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${item.quantityEggs} Eggs',
+                          style: const TextStyle(
+                            color: AppTheme.purpleInfaq,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                        const Text(
+                          'DELIVERED (FREE)',
+                          style: TextStyle(
+                            color: AppTheme.primaryEmerald,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppTheme.purpleInfaq.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    item.beneficiaryCategory,
-                    style: const TextStyle(color: AppTheme.purpleInfaq, fontSize: 10, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '${DateFormat('dd MMM yyyy').format(item.date)} • Verified by: ${item.verifiedBy}\nNote: ${item.notes ?? "Direct infaq distribution"}',
-                style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 12),
-              ),
-            ),
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
+                const SizedBox(height: 10),
+                const Divider(height: 1, color: Color(0xFF26334D)),
+                const SizedBox(height: 8),
                 Text(
-                  '${item.quantityEggs} Eggs',
-                  style: const TextStyle(
-                    color: AppTheme.purpleInfaq,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                  ),
+                  '${DateFormat('dd MMM yyyy').format(item.date)} • Verified by: ${item.verifiedBy}',
+                  style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11, fontWeight: FontWeight.w600),
                 ),
-                const Text(
-                  'DELIVERED (FREE)',
-                  style: TextStyle(
-                    color: AppTheme.primaryEmerald,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
+                if (item.notes != null && item.notes!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Note: ${item.notes}',
+                    style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
                   ),
-                ),
+                ],
               ],
             ),
           );
@@ -1023,81 +1078,104 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
         border: Border.all(color: AppTheme.darkCardBorder),
       ),
       child: ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         itemCount: list.length,
-        separatorBuilder: (_, __) => const Divider(color: AppTheme.darkCardBorder, height: 1),
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           final item = list[index];
-          return ListTile(
-            contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            leading: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppTheme.primaryEmerald.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.receipt_long_rounded, color: AppTheme.primaryEmerald, size: 22),
+          return Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF161E2E),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF26334D)),
             ),
-            title: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    item.buyerName,
-                    style: const TextStyle(
-                      color: AppTheme.darkTextPrimary,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.primaryEmerald.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.receipt_long_rounded, color: AppTheme.primaryEmerald, size: 20),
                     ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.buyerName,
+                            style: const TextStyle(
+                              color: AppTheme.darkTextPrimary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppTheme.darkBg,
+                              borderRadius: BorderRadius.circular(4),
+                              border: Border.all(color: AppTheme.darkCardBorder),
+                            ),
+                            child: Text(
+                              item.invoiceNo,
+                              style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 10, fontFamily: 'monospace'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          currencyFormat.format(item.totalAmount),
+                          style: const TextStyle(
+                            color: AppTheme.primaryEmerald,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                          ),
+                        ),
+                        Container(
+                          margin: const EdgeInsets.only(top: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryEmerald.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: Text(
+                            item.paymentStatus,
+                            style: const TextStyle(
+                              color: AppTheme.primaryEmerald,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppTheme.darkBg,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    item.invoiceNo,
-                    style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 10, fontFamily: 'monospace'),
-                  ),
-                ),
-              ],
-            ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                '${DateFormat('dd MMM yyyy').format(item.date)} • ${item.quantityEggs} eggs @ RM ${item.unitPrice.toStringAsFixed(2)}/unit\nRecorded by: ${item.recordedBy}',
-                style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 12),
-              ),
-            ),
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
+                const SizedBox(height: 10),
+                const Divider(height: 1, color: Color(0xFF26334D)),
+                const SizedBox(height: 8),
                 Text(
-                  currencyFormat.format(item.totalAmount),
-                  style: const TextStyle(
-                    color: AppTheme.primaryEmerald,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 15,
-                  ),
+                  '${DateFormat('dd MMM yyyy').format(item.date)} • ${item.quantityEggs} eggs @ RM ${item.unitPrice.toStringAsFixed(2)}/unit',
+                  style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11, fontWeight: FontWeight.w600),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryEmerald.withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    item.paymentStatus,
-                    style: const TextStyle(
-                      color: AppTheme.primaryEmerald,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                const SizedBox(height: 2),
+                Text(
+                  'Recorded by: ${item.recordedBy}',
+                  style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
                 ),
               ],
             ),
@@ -1126,74 +1204,100 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
         border: Border.all(color: AppTheme.darkCardBorder),
       ),
       child: ListView.separated(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
         itemCount: list.length,
-        separatorBuilder: (_, __) => const Divider(color: AppTheme.darkCardBorder, height: 1),
+        separatorBuilder: (_, __) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
           final item = list[index];
           final qualityRate = item.totalEggs > 0 ? ((item.goodEggs / item.totalEggs) * 100).toStringAsFixed(1) : '100.0';
 
-          return ListTile(
-            contentPadding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-            leading: Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppTheme.accentAmber.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(Icons.egg_alt_rounded, color: AppTheme.accentAmber, size: 22),
+          return Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFF161E2E),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF26334D)),
             ),
-            title: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: AppTheme.accentAmber.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Icon(Icons.egg_alt_rounded, color: AppTheme.accentAmber, size: 20),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            DateFormat('EEEE, dd MMM yyyy').format(item.date),
+                            style: const TextStyle(
+                              color: AppTheme.darkTextPrimary,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 14,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: AppTheme.primaryTeal.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                            child: Text(
+                              '$qualityRate% Grade A/B',
+                              style: const TextStyle(color: AppTheme.primaryTeal, fontSize: 10, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${item.totalEggs} Collected',
+                          style: const TextStyle(
+                            color: AppTheme.darkTextPrimary,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14,
+                          ),
+                        ),
+                        Text(
+                          '${item.goodEggs} Good • ${item.damagedEggs} Broken',
+                          style: const TextStyle(
+                            color: AppTheme.accentAmber,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                const Divider(height: 1, color: Color(0xFF26334D)),
+                const SizedBox(height: 8),
                 Text(
-                  DateFormat('EEEE, dd MMM yyyy').format(item.date),
-                  style: const TextStyle(
-                    color: AppTheme.darkTextPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
+                  'Logged by: ${item.loggedBy}',
+                  style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11, fontWeight: FontWeight.w600),
                 ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                  decoration: BoxDecoration(
-                    color: AppTheme.primaryTeal.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(4),
+                if (item.notes != null && item.notes!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Notes: ${item.notes}',
+                    style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
                   ),
-                  child: Text(
-                    '$qualityRate% Grade A/B',
-                    style: const TextStyle(color: AppTheme.primaryTeal, fontSize: 10, fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ],
-            ),
-            subtitle: Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(
-                'Logged by: ${item.loggedBy}\nNotes: ${item.notes ?? "Regular morning nest inspection"}',
-                style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 12),
-              ),
-            ),
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '${item.totalEggs} Collected',
-                  style: const TextStyle(
-                    color: AppTheme.darkTextPrimary,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 14,
-                  ),
-                ),
-                Text(
-                  '${item.goodEggs} Good • ${item.damagedEggs} Broken',
-                  style: const TextStyle(
-                    color: AppTheme.accentAmber,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
+                ],
               ],
             ),
           );

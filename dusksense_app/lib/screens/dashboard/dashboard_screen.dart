@@ -88,20 +88,21 @@ class _DashboardScreenState extends State<DashboardScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            const Text(
+                              'Coop Alpha Monitoring',
+                              style: TextStyle(
+                                color: AppTheme.darkTextPrimary,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
                             Wrap(
                               spacing: 8,
                               runSpacing: 4,
                               crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
-                                const Text(
-                                  'Coop Alpha Monitoring',
-                                  style: TextStyle(
-                                    color: AppTheme.darkTextPrimary,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
-                                    letterSpacing: -0.5,
-                                  ),
-                                ),
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
                                   decoration: BoxDecoration(
@@ -118,18 +119,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     ),
                                   ),
                                 ),
+                                const Text(
+                                  '450 Flock • Edge AI & IoT Telemetry',
+                                  style: TextStyle(
+                                    color: AppTheme.darkTextSecondary,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ],
-                            ),
-                            const SizedBox(height: 3),
-                            const Text(
-                              '450 Khaki Campbell Flock • Edge AI & IoT Environmental Telemetry',
-                              style: TextStyle(
-                                color: AppTheme.darkTextSecondary,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                              ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ],
                         ),

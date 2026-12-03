@@ -204,6 +204,30 @@ class FirebaseService {
     }
   }
 
+  // Stream Duck Mortality Records from Firestore
+  Stream<List<DuckMortalityRecord>> streamMortalityRecords({String coopId = 'coop_alpha'}) {
+    if (_isFirebaseInitialized && _firestore != null) {
+      return _firestore!
+          .collection('duck_mortality')
+          .where('coop_id', isEqualTo: coopId)
+          .snapshots()
+          .map((snapshot) {
+        return snapshot.docs
+            .map((doc) => DuckMortalityRecord.fromMap(doc.data(), doc.id))
+            .toList()
+          ..sort((a, b) => b.date.compareTo(a.date));
+      });
+    }
+    return const Stream.empty();
+  }
+
+  // Add Duck Mortality Record to Firestore
+  Future<void> addMortalityRecord(DuckMortalityRecord record) async {
+    if (_isFirebaseInitialized && _firestore != null) {
+      await _firestore!.collection('duck_mortality').add(record.toMap());
+    }
+  }
+
   // Stream All Users from Firestore
   Stream<List<AppUser>> streamUsers() {
     if (_isFirebaseInitialized && _firestore != null) {

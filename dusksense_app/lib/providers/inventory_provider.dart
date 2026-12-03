@@ -8,14 +8,20 @@ class InventoryProvider extends ChangeNotifier {
 
   final List<EggCollection> _eggCollections = [];
   final List<CommercialSale> _commercialSales = [];
+  final List<DuckMortalityRecord> _mortalityRecords = [];
 
-  // Feed Stock Management
+  // Flock & Feed Stock Management
+  int _initialFlockCount = 450;
   double _currentFeedStockKg = 320.0; // Initial stock
   final double _feedPerDuckPerDayKg = 0.160; // 160g per duck
   DateTime _lastFeedRestockDate = DateTime.now().subtract(const Duration(days: 5));
 
   List<EggCollection> get eggCollections => List.unmodifiable(_eggCollections);
   List<CommercialSale> get commercialSales => List.unmodifiable(_commercialSales);
+  List<DuckMortalityRecord> get mortalityRecords => List.unmodifiable(_mortalityRecords);
+  int get initialFlockCount => _initialFlockCount;
+  int get totalDeadDucks => _mortalityRecords.fold(0, (sum, item) => sum + item.count);
+  int get currentDuckCount => (_initialFlockCount - totalDeadDucks).clamp(0, 100000);
   double get currentFeedStockKg => _currentFeedStockKg;
   DateTime get lastFeedRestockDate => _lastFeedRestockDate;
 
@@ -33,8 +39,7 @@ class InventoryProvider extends ChangeNotifier {
 
   // Feed Depletion Forecast
   int get daysFeedRemaining {
-    const flockSize = 450;
-    final dailyBurnKg = flockSize * _feedPerDuckPerDayKg;
+    final dailyBurnKg = currentDuckCount * _feedPerDuckPerDayKg;
     if (dailyBurnKg <= 0) return 0;
     return (_currentFeedStockKg / dailyBurnKg).floor();
   }
@@ -70,6 +75,14 @@ class InventoryProvider extends ChangeNotifier {
     _firebaseService.streamFeedStock('coop_alpha').listen((stock) {
       if (stock != null) {
         _currentFeedStockKg = stock;
+        notifyListeners();
+      }
+    });
+
+    _firebaseService.streamMortalityRecords(coopId: 'coop_alpha').listen((data) {
+      if (data.isNotEmpty) {
+        _mortalityRecords.clear();
+        _mortalityRecords.addAll(data);
         notifyListeners();
       }
     });
@@ -182,5 +195,36 @@ class InventoryProvider extends ChangeNotifier {
     _currentFeedStockKg += addedKg;
     _lastFeedRestockDate = restockDate ?? DateTime.now();
     notifyListeners();
+  }
+
+  Future<void> reportDeadDuck({
+    required int count,
+    required String cause,
+    required String reportedBy,
+    DateTime? date,
+    String? notes,
+  }) async {
+    if (count <= 0) return;
+    final entry = DuckMortalityRecord(
+      id: 'mort_${DateTime.now().millisecondsSinceEpoch}',
+      coopId: 'coop_alpha',
+      date: date ?? DateTime.now(),
+      count: count,
+      cause: cause,
+      reportedBy: reportedBy,
+      notes: notes,
+    );
+
+    _mortalityRecords.insert(0, entry);
+    _mortalityRecords.sort((a, b) => b.date.compareTo(a.date));
+    await _firebaseService.addMortalityRecord(entry);
+    notifyListeners();
+  }
+
+  void setInitialFlockCount(int newCount) {
+    if (newCount >= 0) {
+      _initialFlockCount = newCount;
+      notifyListeners();
+    }
   }
 }

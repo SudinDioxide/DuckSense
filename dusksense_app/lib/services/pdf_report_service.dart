@@ -319,7 +319,7 @@ class PdfReportService {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text('Farm Location: Coop Alpha (Field Station 1)', style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold, color: darkHeader)),
-                    pw.Text('Flock Details: 450 Khaki Campbell Ducks (Layer Phase)', style: const pw.TextStyle(fontSize: 8.5, color: subText)),
+                    pw.Text('Flock Details: ${inventory.currentDuckCount} Live Khaki Campbell Ducks (${inventory.totalDeadDucks} mortality)', style: const pw.TextStyle(fontSize: 8.5, color: subText)),
                   ],
                 ),
                 pw.Column(
@@ -348,6 +348,7 @@ class PdfReportService {
                     _pdfHeaderCell('Operational Context / Status'),
                   ],
                 ),
+                _pdfRowCell('Live Duck Count', '${inventory.currentDuckCount} ducks', '${inventory.totalDeadDucks} mortality recorded'),
                 _pdfRowCell('Total Eggs Harvested', '$totalHarvest units', 'Cumulative harvest within selected period'),
                 _pdfRowCell('Good Eggs Available', '$goodEggs units', 'Quality Grade A & B suitable for sales'),
                 _pdfRowCell('Damaged / Cracked Loss', '$damagedEggs units ($damagedRate%)', 'Within acceptable farm benchmark (< 5.0%)'),

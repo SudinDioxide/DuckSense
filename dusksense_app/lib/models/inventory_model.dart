@@ -103,3 +103,48 @@ class CommercialSale {
     };
   }
 }
+
+class DuckMortalityRecord {
+  final String id;
+  final String coopId;
+  final DateTime date;
+  final int count;
+  final String cause;
+  final String reportedBy;
+  final String? notes;
+
+  DuckMortalityRecord({
+    required this.id,
+    required this.coopId,
+    required this.date,
+    required this.count,
+    required this.cause,
+    required this.reportedBy,
+    this.notes,
+  });
+
+  factory DuckMortalityRecord.fromMap(Map<String, dynamic> map, String id) {
+    return DuckMortalityRecord(
+      id: id,
+      coopId: map['coop_id'] as String? ?? 'coop_alpha',
+      date: map['date'] != null
+          ? DateTime.tryParse(map['date'].toString()) ?? DateTime.now()
+          : DateTime.now(),
+      count: (map['count'] as num?)?.toInt() ?? 0,
+      cause: map['cause'] as String? ?? 'Unknown',
+      reportedBy: map['reported_by'] as String? ?? 'Caretaker',
+      notes: map['notes'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'coop_id': coopId,
+      'date': date.toIso8601String(),
+      'count': count,
+      'cause': cause,
+      'reported_by': reportedBy,
+      'notes': notes,
+    };
+  }
+}

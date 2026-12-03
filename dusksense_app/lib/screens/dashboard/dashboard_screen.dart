@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/coop_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/inventory_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/sensor_gauge_card.dart';
 import '../../widgets/fan_control_card.dart';
@@ -20,6 +21,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     final coop = context.watch<CoopProvider>();
     final auth = context.watch<AuthProvider>();
+    final inv = context.watch<InventoryProvider>();
     final telemetry = coop.currentTelemetry;
 
     final ammoniaProgress = (telemetry.ammoniaPpm / 35.0).clamp(0.0, 1.0);
@@ -117,9 +119,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                     ),
                                   ),
                                 ),
-                                const Text(
-                                  '450 Flock • Edge AI & IoT Telemetry',
-                                  style: TextStyle(
+                                Text(
+                                  '${inv.currentDuckCount} Flock • Edge AI & IoT Telemetry',
+                                  style: const TextStyle(
                                     color: AppTheme.darkTextSecondary,
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,

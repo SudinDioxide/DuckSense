@@ -23,7 +23,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
   }
 
   @override
@@ -54,19 +54,26 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
             _buildAuditReconciliationCard(inv),
             const SizedBox(height: 16),
 
-            // Summary Metrics Cards (4-Card Responsive Grid)
+            // Summary Metrics Cards (5-Card Responsive Grid)
             LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth > 900;
                 final isMid = constraints.maxWidth > 600;
                 return GridView.count(
-                  crossAxisCount: isWide ? 4 : (isMid ? 2 : 2),
+                  crossAxisCount: isWide ? 5 : (isMid ? 3 : 2),
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
-                  childAspectRatio: isWide ? 1.55 : (isMid ? 1.45 : 1.15),
+                  childAspectRatio: isWide ? 1.45 : (isMid ? 1.35 : 1.15),
                   children: [
+                    _buildSummaryCard(
+                      title: 'Live Duck Count',
+                      value: '${inv.currentDuckCount} Ducks',
+                      subtitle: '${inv.totalDeadDucks} mortality logged',
+                      icon: Icons.pets_rounded,
+                      color: inv.totalDeadDucks > 0 ? AppTheme.dangerRose : AppTheme.primaryTeal,
+                    ),
                     _buildSummaryCard(
                       title: 'Total Eggs Harvested',
                       value: '${inv.totalEggsCollected}',
@@ -187,6 +194,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   Tab(icon: Icon(Icons.storefront_rounded, size: 18), text: 'Commercial Sales Ledger'),
                   Tab(icon: Icon(Icons.history_rounded, size: 18), text: 'Daily Egg Harvest Logs'),
                   Tab(icon: Icon(Icons.inventory_rounded, size: 18), text: 'Feed & Silo Management'),
+                  Tab(icon: Icon(Icons.pets_rounded, size: 18), text: 'Flock & Mortality Logs'),
                 ],
               ),
             ),
@@ -201,6 +209,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   _buildCommercialSalesTab(inv, isManager),
                   _buildDailyHarvestTab(inv),
                   _buildFeedManagementTab(inv),
+                  _buildMortalityTab(inv, isManager),
                 ],
               ),
             ),
@@ -254,6 +263,16 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 ),
                 onPressed: () => _showRestockFeedDialog(context, inv),
               ),
+            OutlinedButton.icon(
+              icon: const Icon(Icons.report_problem_rounded, size: 15, color: AppTheme.dangerRose),
+              label: const Text('Report Dead Duck', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.dangerRose)),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: AppTheme.dangerRose, width: 1.2),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: () => _showReportDeadDuckDialog(context, inv, auth),
+            ),
           ],
         );
 
@@ -360,9 +379,10 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     final accounted = soldEggs + stockBalance;
     final isBalanced = goodEggs == accounted || (goodEggs > 0 && accounted > 0);
 
-    // Khaki Campbell flock size = 450
-    final layingRate = inv.eggCollections.isNotEmpty
-        ? ((inv.eggCollections.first.goodEggs / 450.0) * 100).clamp(0.0, 100.0).toStringAsFixed(1)
+    // Live flock size
+    final flockCount = inv.currentDuckCount;
+    final layingRate = inv.eggCollections.isNotEmpty && flockCount > 0
+        ? ((inv.eggCollections.first.goodEggs / flockCount) * 100).clamp(0.0, 100.0).toStringAsFixed(1)
         : '82.4';
 
     return Container(
@@ -418,7 +438,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                         border: Border.all(color: AppTheme.primaryTeal.withValues(alpha: 0.35)),
                       ),
                       child: Text(
-                        'Laying Rate: $layingRate% (Flock: 450)',
+                        'Laying Rate: $layingRate% (Flock: ${inv.currentDuckCount})',
                         style: const TextStyle(color: AppTheme.primaryTeal, fontSize: 10, fontWeight: FontWeight.w700),
                       ),
                     ),
@@ -1115,9 +1135,9 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     );
   }
 
-  // Tab 4: Feed & Silo Management
+  // Tab 3: Feed & Silo Management
   Widget _buildFeedManagementTab(InventoryProvider inv) {
-    const flockSize = 450;
+    final flockSize = inv.currentDuckCount;
     const dailyPerDuckKg = 0.160;
     final dailyTotalBurn = (flockSize * dailyPerDuckKg).toStringAsFixed(1);
     final daysLeft = inv.daysFeedRemaining;
@@ -1149,7 +1169,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Burn rate: 450 Ducks × 160g/day = $dailyTotalBurn kg/day • Last Restocked: ${DateFormat('dd MMM yyyy').format(inv.lastFeedRestockDate)}',
+                    'Burn rate: $flockSize Ducks × 160g/day = $dailyTotalBurn kg/day • Last Restocked: ${DateFormat('dd MMM yyyy').format(inv.lastFeedRestockDate)}',
                     style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 12),
                   ),
                 ],
@@ -1626,6 +1646,274 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
             ],
           );
         },
+      ),
+    );
+  }
+
+  // Tab 4: Flock & Mortality Logs
+  Widget _buildMortalityTab(InventoryProvider inv, bool isManager) {
+    final list = inv.mortalityRecords.where((item) {
+      if (_searchQuery.isEmpty) return true;
+      return item.cause.toLowerCase().contains(_searchQuery) ||
+          item.reportedBy.toLowerCase().contains(_searchQuery) ||
+          (item.notes?.toLowerCase().contains(_searchQuery) ?? false);
+    }).toList();
+
+    final mortalityRate = inv.initialFlockCount > 0
+        ? ((inv.totalDeadDucks / inv.initialFlockCount) * 100).toStringAsFixed(2)
+        : '0.00';
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.darkCard,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.darkCardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Live Flock: ${inv.currentDuckCount} / ${inv.initialFlockCount} Ducks',
+                    style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 15, fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    'Total Mortality: ${inv.totalDeadDucks} ducks ($mortalityRate% mortality rate)',
+                    style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11.5),
+                  ),
+                ],
+              ),
+              if (isManager)
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.edit_rounded, size: 14, color: AppTheme.primaryTeal),
+                  label: const Text('Set Flock Count', style: TextStyle(fontSize: 11.5, color: AppTheme.primaryTeal, fontWeight: FontWeight.w700)),
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: AppTheme.primaryTeal.withValues(alpha: 0.5)),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                  onPressed: () => _showAdjustFlockDialog(context, inv),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1, color: AppTheme.darkCardBorder),
+          const SizedBox(height: 12),
+          Expanded(
+            child: list.isEmpty
+                ? const Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.verified_rounded, size: 38, color: AppTheme.primaryEmerald),
+                        SizedBox(height: 8),
+                        Text('No dead duck reports recorded.', style: TextStyle(color: AppTheme.darkTextSecondary, fontSize: 13)),
+                      ],
+                    ),
+                  )
+                : ListView.separated(
+                    itemCount: list.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, index) {
+                      final item = list[index];
+                      return Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF161E2E),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFF26334D)),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    item.cause,
+                                    style: const TextStyle(color: AppTheme.darkTextPrimary, fontWeight: FontWeight.w700, fontSize: 14),
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.dangerRose.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    '-${item.count} ${item.count == 1 ? 'Duck' : 'Ducks'}',
+                                    style: const TextStyle(color: AppTheme.dangerRose, fontWeight: FontWeight.w800, fontSize: 12),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              '${DateFormat('dd MMM yyyy').format(item.date)} • Reported by: ${item.reportedBy}',
+                              style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11, fontWeight: FontWeight.w600),
+                            ),
+                            if (item.notes != null && item.notes!.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text('Notes: ${item.notes}', style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11)),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showReportDeadDuckDialog(BuildContext context, InventoryProvider inv, AuthProvider auth) {
+    final countCtrl = TextEditingController(text: '1');
+    final notesCtrl = TextEditingController();
+    String selectedCause = 'Heat Stress';
+    DateTime reportDate = DateTime.now();
+
+    final causes = ['Heat Stress', 'Predator Attack', 'Disease / Respiratory', 'Natural / Unknown'];
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.darkCard,
+          title: const Text('Report Dead Duck', style: TextStyle(color: AppTheme.darkTextPrimary)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InkWell(
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: reportDate,
+                    firstDate: DateTime(2024, 1, 1),
+                    lastDate: DateTime(2030, 12, 31),
+                  );
+                  if (picked != null) {
+                    setDialogState(() => reportDate = picked);
+                  }
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.darkBg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppTheme.darkCardBorder),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Date Reported', style: TextStyle(color: AppTheme.darkTextMuted, fontSize: 10)),
+                          Text(
+                            DateFormat('dd MMM yyyy').format(reportDate),
+                            style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 13, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                      const Icon(Icons.calendar_today_rounded, size: 16, color: AppTheme.dangerRose),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: countCtrl,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(color: AppTheme.darkTextPrimary),
+                decoration: const InputDecoration(labelText: 'Number of Dead Ducks'),
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: selectedCause,
+                dropdownColor: AppTheme.darkCard,
+                style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 13),
+                decoration: const InputDecoration(labelText: 'Suspected Cause'),
+                items: causes.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => selectedCause = v);
+                },
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notesCtrl,
+                style: const TextStyle(color: AppTheme.darkTextPrimary),
+                decoration: const InputDecoration(labelText: 'Notes (Optional)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.dangerRose, foregroundColor: Colors.white),
+              onPressed: () {
+                final count = int.tryParse(countCtrl.text) ?? 0;
+                if (count > 0) {
+                  inv.reportDeadDuck(
+                    count: count,
+                    cause: selectedCause,
+                    date: reportDate,
+                    reportedBy: auth.currentUser?.displayName ?? 'Caretaker',
+                    notes: notesCtrl.text.trim().isEmpty ? null : notesCtrl.text.trim(),
+                  );
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Reported $count dead duck(s). Live flock count updated to ${inv.currentDuckCount}.'),
+                      backgroundColor: AppTheme.dangerRose,
+                    ),
+                  );
+                }
+                Navigator.pop(ctx);
+              },
+              child: const Text('Submit Report'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAdjustFlockDialog(BuildContext context, InventoryProvider inv) {
+    final countCtrl = TextEditingController(text: '${inv.initialFlockCount}');
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.darkCard,
+        title: const Text('Set Initial Flock Count', style: TextStyle(color: AppTheme.darkTextPrimary)),
+        content: TextField(
+          controller: countCtrl,
+          keyboardType: TextInputType.number,
+          style: const TextStyle(color: AppTheme.darkTextPrimary),
+          decoration: const InputDecoration(labelText: 'Total Enrolled Ducks'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryTeal),
+            onPressed: () {
+              final val = int.tryParse(countCtrl.text) ?? inv.initialFlockCount;
+              inv.setInitialFlockCount(val);
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
       ),
     );
   }

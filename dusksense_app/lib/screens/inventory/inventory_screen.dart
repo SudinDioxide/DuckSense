@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/pdf_report_service.dart';
 import '../../theme/app_theme.dart';
 
 class InventoryScreen extends StatefulWidget {
@@ -948,21 +949,42 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 const SizedBox(height: 10),
                 const Divider(height: 1, color: Color(0xFF26334D)),
                 const SizedBox(height: 8),
-                Text(
-                  '${DateFormat('dd MMM yyyy').format(item.date)} • ${item.quantityEggs} eggs @ RM ${item.unitPrice.toStringAsFixed(2)}/unit',
-                  style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-                if (item.period != null && item.period!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'Period: ${item.period}',
-                    style: const TextStyle(color: AppTheme.primaryTeal, fontSize: 11, fontWeight: FontWeight.w600),
-                  ),
-                ],
-                const SizedBox(height: 2),
-                Text(
-                  'Recorded by: ${item.recordedBy}',
-                  style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Sale Date: ${DateFormat('dd MMM yyyy').format(item.date)} • ${item.quantityEggs} eggs @ RM ${item.unitPrice.toStringAsFixed(2)}/unit',
+                            style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11, fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Recorded by: ${item.recordedBy}',
+                            style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.print_rounded, size: 14, color: AppTheme.primaryTeal),
+                      label: const Text('Print Invoice', style: TextStyle(fontSize: 11, color: AppTheme.primaryTeal, fontWeight: FontWeight.w700)),
+                      style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: AppTheme.primaryTeal.withValues(alpha: 0.5)),
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      onPressed: () async {
+                        await PdfReportService.generateAndPrintInvoice(sale: item);
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -1127,7 +1149,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Burn rate calculation: 450 Khaki Campbell Ducks × 160g/day = $dailyTotalBurn kg/day',
+                    'Burn rate: 450 Ducks × 160g/day = $dailyTotalBurn kg/day • Last Restocked: ${DateFormat('dd MMM yyyy').format(inv.lastFeedRestockDate)}',
                     style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 12),
                   ),
                 ],
@@ -1312,49 +1334,94 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
   // Dialogs
   void _showRestockFeedDialog(BuildContext context, InventoryProvider inv) {
     final qtyCtrl = TextEditingController(text: '100');
+    DateTime restockDate = DateTime.now();
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.darkCard,
-        title: const Text('Restock Feed Silo', style: TextStyle(color: AppTheme.darkTextPrimary)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text(
-              'Enter additional feed weight in Kilograms (kg):',
-              style: TextStyle(color: AppTheme.darkTextSecondary, fontSize: 12),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: qtyCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(color: AppTheme.darkTextPrimary),
-              decoration: const InputDecoration(
-                labelText: 'Feed Added (kg)',
-                suffixText: 'kg',
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.darkCard,
+          title: const Text('Restock Feed Silo', style: TextStyle(color: AppTheme.darkTextPrimary)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Enter additional feed weight in Kilograms (kg):',
+                style: TextStyle(color: AppTheme.darkTextSecondary, fontSize: 12),
               ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: qtyCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                style: const TextStyle(color: AppTheme.darkTextPrimary),
+                decoration: const InputDecoration(
+                  labelText: 'Feed Added (kg)',
+                  suffixText: 'kg',
+                ),
+              ),
+              const SizedBox(height: 12),
+              InkWell(
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: restockDate,
+                    firstDate: DateTime(2024, 1, 1),
+                    lastDate: DateTime(2030, 12, 31),
+                  );
+                  if (picked != null) {
+                    setDialogState(() => restockDate = picked);
+                  }
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.darkBg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppTheme.darkCardBorder),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Date Restocked', style: TextStyle(color: AppTheme.darkTextMuted, fontSize: 10)),
+                          Text(
+                            DateFormat('dd MMM yyyy').format(restockDate),
+                            style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 13, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                      const Icon(Icons.calendar_today_rounded, size: 16, color: AppTheme.accentAmber),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.accentAmber, foregroundColor: Colors.black),
+              onPressed: () {
+                final val = double.tryParse(qtyCtrl.text) ?? 0.0;
+                if (val > 0) {
+                  inv.restockFeed(val, restockDate: restockDate);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Restocked $val kg of feed on ${DateFormat('dd MMM yyyy').format(restockDate)}.'),
+                      backgroundColor: AppTheme.primaryEmerald,
+                    ),
+                  );
+                }
+                Navigator.pop(ctx);
+              },
+              child: const Text('Confirm Restock'),
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.accentAmber, foregroundColor: Colors.black),
-            onPressed: () {
-              final val = double.tryParse(qtyCtrl.text) ?? 0.0;
-              if (val > 0) {
-                inv.restockFeed(val);
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('Restocked $val kg of feed into Silo Alpha.'), backgroundColor: AppTheme.primaryEmerald),
-                );
-              }
-              Navigator.pop(ctx);
-            },
-            child: const Text('Confirm Restock'),
-          ),
-        ],
       ),
     );
   }
@@ -1463,14 +1530,12 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     final buyerCtrl = TextEditingController(text: 'Koperasi Pasar Sentral');
     final qtyCtrl = TextEditingController(text: '500');
     final priceCtrl = TextEditingController(text: '0.55');
-    DateTime periodStart = DateTime.now().subtract(const Duration(days: 7));
-    DateTime periodEnd = DateTime.now();
+    DateTime saleDate = DateTime.now();
 
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
-          final periodStr = '${DateFormat('dd MMM yyyy').format(periodStart)} - ${DateFormat('dd MMM yyyy').format(periodEnd)}';
           return AlertDialog(
             backgroundColor: AppTheme.darkCard,
             title: const Text('Record Commercial Wholesale Sale', style: TextStyle(color: AppTheme.darkTextPrimary)),
@@ -1500,17 +1565,14 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 const SizedBox(height: 12),
                 InkWell(
                   onTap: () async {
-                    final range = await showDateRangePicker(
+                    final picked = await showDatePicker(
                       context: ctx,
-                      initialDateRange: DateTimeRange(start: periodStart, end: periodEnd),
+                      initialDate: saleDate,
                       firstDate: DateTime(2024, 1, 1),
                       lastDate: DateTime(2030, 12, 31),
                     );
-                    if (range != null) {
-                      setDialogState(() {
-                        periodStart = range.start;
-                        periodEnd = range.end;
-                      });
+                    if (picked != null) {
+                      setDialogState(() => saleDate = picked);
                     }
                   },
                   borderRadius: BorderRadius.circular(10),
@@ -1528,15 +1590,15 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text('Sale Period', style: TextStyle(color: AppTheme.darkTextMuted, fontSize: 10)),
+                              const Text('Sale Date', style: TextStyle(color: AppTheme.darkTextMuted, fontSize: 10)),
                               Text(
-                                periodStr,
-                                style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 12, fontWeight: FontWeight.w700),
+                                DateFormat('dd MMM yyyy').format(saleDate),
+                                style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 13, fontWeight: FontWeight.w700),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.date_range_rounded, size: 16, color: AppTheme.primaryTeal),
+                        const Icon(Icons.calendar_today_rounded, size: 16, color: AppTheme.primaryTeal),
                       ],
                     ),
                   ),
@@ -1554,8 +1616,8 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                     buyerName: buyerCtrl.text,
                     quantityEggs: qty,
                     unitPrice: price,
+                    date: saleDate,
                     recordedBy: auth.currentUser?.displayName ?? 'Farm Manager',
-                    period: periodStr,
                   );
                   Navigator.pop(ctx);
                 },

@@ -561,24 +561,23 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     String selectedCoop = 'coop_alpha';
     bool obscurePass = true;
 
-    showModalBottomSheet(
+    showDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF141A27),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-                left: 20,
-                right: 20,
-                top: 20,
-              ),
-              child: SingleChildScrollView(
+        return Dialog(
+          backgroundColor: const Color(0xFF141A27),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: const BorderSide(color: Color(0xFF26334D)),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: StatefulBuilder(
+              builder: (context, setModalState) {
+                return Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: SingleChildScrollView(
                 child: Form(
                   key: formKey,
                   child: Column(
@@ -778,6 +777,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
               ),
             );
           },
+            ),
+          ),
         );
       },
     );
@@ -795,24 +796,23 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
     String selectedCoop = staff.assignedCoopId ?? 'coop_alpha';
     bool obscurePass = true;
 
-    showModalBottomSheet(
+    showDialog(
       context: context,
-      isScrollControlled: true,
-      backgroundColor: const Color(0xFF141A27),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (ctx) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                bottom: MediaQuery.of(context).viewInsets.bottom + 20,
-                left: 20,
-                right: 20,
-                top: 20,
-              ),
-              child: SingleChildScrollView(
+        return Dialog(
+          backgroundColor: const Color(0xFF141A27),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: const BorderSide(color: Color(0xFF26334D)),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: StatefulBuilder(
+              builder: (context, setModalState) {
+                return Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: SingleChildScrollView(
                 child: Form(
                   key: formKey,
                   child: Column(
@@ -932,6 +932,8 @@ class _StaffManagementScreenState extends State<StaffManagementScreen> {
               ),
             );
           },
+            ),
+          ),
         );
       },
     );

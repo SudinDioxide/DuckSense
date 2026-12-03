@@ -4,8 +4,6 @@ import '../../providers/coop_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../widgets/sensor_gauge_card.dart';
-import '../../widgets/line_chart_widget.dart';
-import '../../widgets/live_camera_widget.dart';
 import '../../widgets/fan_control_card.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -562,66 +560,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
             // Actuator Relay & Ventilation Control Card
             const FanControlCard(),
-            const SizedBox(height: 14),
-
-            // Charts & Camera Stream Grid
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide = constraints.maxWidth > 900;
-                if (isWide) {
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 6,
-                        child: Column(
-                          children: [
-                            RealtimeLineChartWidget(
-                              history: coop.telemetryHistory,
-                              showAmmonia: true,
-                              warnThreshold: coop.ammoniaWarnThreshold,
-                              hazardThreshold: coop.ammoniaHazardThreshold,
-                            ),
-                            const SizedBox(height: 14),
-                            RealtimeLineChartWidget(
-                              history: coop.telemetryHistory,
-                              showAmmonia: false,
-                              warnThreshold: coop.tempWarnThreshold,
-                              hazardThreshold: coop.tempHazardThreshold,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      const Expanded(
-                        flex: 5,
-                        child: LiveCameraWidget(),
-                      ),
-                    ],
-                  );
-                } else {
-                  return Column(
-                    children: [
-                      const LiveCameraWidget(),
-                      const SizedBox(height: 14),
-                      RealtimeLineChartWidget(
-                        history: coop.telemetryHistory,
-                        showAmmonia: true,
-                        warnThreshold: coop.ammoniaWarnThreshold,
-                        hazardThreshold: coop.ammoniaHazardThreshold,
-                      ),
-                      const SizedBox(height: 14),
-                      RealtimeLineChartWidget(
-                        history: coop.telemetryHistory,
-                        showAmmonia: false,
-                        warnThreshold: coop.tempWarnThreshold,
-                        hazardThreshold: coop.tempHazardThreshold,
-                      ),
-                    ],
-                  );
-                }
-              },
-            ),
           ],
         ),
       ),

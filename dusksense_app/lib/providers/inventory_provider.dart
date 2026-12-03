@@ -12,10 +12,12 @@ class InventoryProvider extends ChangeNotifier {
   // Feed Stock Management
   double _currentFeedStockKg = 320.0; // Initial stock
   final double _feedPerDuckPerDayKg = 0.160; // 160g per duck
+  DateTime _lastFeedRestockDate = DateTime.now().subtract(const Duration(days: 5));
 
   List<EggCollection> get eggCollections => List.unmodifiable(_eggCollections);
   List<CommercialSale> get commercialSales => List.unmodifiable(_commercialSales);
   double get currentFeedStockKg => _currentFeedStockKg;
+  DateTime get lastFeedRestockDate => _lastFeedRestockDate;
 
   // Calculated Metrics
   int get totalEggsCollected => _eggCollections.fold(0, (sum, item) => sum + item.totalEggs);
@@ -152,13 +154,14 @@ class InventoryProvider extends ChangeNotifier {
     required int quantityEggs,
     required double unitPrice,
     required String recordedBy,
+    DateTime? date,
     String? invoiceNo,
     String? period,
   }) async {
     final now = DateTime.now();
     final entry = CommercialSale(
       id: 'sale_${now.millisecondsSinceEpoch}',
-      date: now,
+      date: date ?? now,
       buyerName: buyerName,
       quantityEggs: quantityEggs,
       unitPrice: unitPrice,
@@ -175,8 +178,9 @@ class InventoryProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void restockFeed(double addedKg) {
+  void restockFeed(double addedKg, {DateTime? restockDate}) {
     _currentFeedStockKg += addedKg;
+    _lastFeedRestockDate = restockDate ?? DateTime.now();
     notifyListeners();
   }
 }

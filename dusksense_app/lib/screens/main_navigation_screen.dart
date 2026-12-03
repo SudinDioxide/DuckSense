@@ -63,7 +63,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   color: AppTheme.dangerRose.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.notifications_active_rounded, color: AppTheme.dangerRose, size: 18),
+                child: const Icon(
+                  Icons.notifications_active_rounded,
+                  color: AppTheme.dangerRose,
+                  size: 18,
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -73,13 +77,20 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   children: [
                     Text(
                       event.title,
-                      style: const TextStyle(fontWeight: FontWeight.w800, color: Colors.white, fontSize: 13),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                        fontSize: 13,
+                      ),
                     ),
                     Text(
                       event.body,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
+                      style: const TextStyle(
+                        color: AppTheme.darkTextSecondary,
+                        fontSize: 11,
+                      ),
                     ),
                   ],
                 ),
@@ -103,7 +114,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     final auth = context.watch<AuthProvider>();
     final coop = context.watch<CoopProvider>();
     final isManager = auth.isFarmManager;
-    final unacknowledgedAlerts = coop.alerts.where((a) => !a.acknowledged).length;
+    final unacknowledgedAlerts = coop.alerts
+        .where((a) => !a.acknowledged)
+        .length;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -174,7 +187,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(10),
@@ -190,14 +206,18 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     'assets/images/logo.png',
                     height: 22,
                     fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => const AppLogo(height: 22),
+                    errorBuilder: (context, error, stackTrace) =>
+                        const AppLogo(height: 22),
                   ),
                 ),
                 if (isDesktop) ...[
                   const SizedBox(width: 10),
                   const Text(
                     '• IoT Duck Coop & Farm Management System',
-                    style: TextStyle(fontSize: 11, color: AppTheme.darkTextMuted),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: AppTheme.darkTextMuted,
+                    ),
                   ),
                 ],
               ],
@@ -205,17 +225,24 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             actions: [
               Container(
                 margin: const EdgeInsets.symmetric(vertical: 10),
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppTheme.duckYellow.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppTheme.duckYellow.withValues(alpha: 0.45)),
+                  border: Border.all(
+                    color: AppTheme.duckYellow.withValues(alpha: 0.45),
+                  ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      auth.isFarmManager ? Icons.admin_panel_settings_rounded : Icons.engineering_rounded,
+                      auth.isFarmManager
+                          ? Icons.admin_panel_settings_rounded
+                          : Icons.engineering_rounded,
                       color: AppTheme.duckYellow,
                       size: 14,
                     ),
@@ -233,20 +260,30 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               ),
               if (isDesktop)
                 IconButton(
-                  icon: const Icon(Icons.videocam_rounded, color: AppTheme.duckYellow, size: 21),
+                  icon: const Icon(
+                    Icons.videocam_rounded,
+                    color: AppTheme.duckYellow,
+                    size: 21,
+                  ),
                   tooltip: 'Live Video Feed (ESP32-CAM)',
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   constraints: const BoxConstraints(),
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const LiveVideoScreen()),
+                      MaterialPageRoute(
+                        builder: (_) => const LiveVideoScreen(),
+                      ),
                     );
                   },
                 ),
               const SizedBox(width: 4),
               IconButton(
-                icon: const Icon(Icons.logout_rounded, color: AppTheme.darkTextMuted, size: 19),
+                icon: const Icon(
+                  Icons.logout_rounded,
+                  color: AppTheme.darkTextMuted,
+                  size: 19,
+                ),
                 tooltip: 'Logout',
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 constraints: const BoxConstraints(),
@@ -261,9 +298,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 Container(
                   decoration: const BoxDecoration(
                     color: Color(0xFF141A27),
-                    border: Border(
-                      right: BorderSide(color: Color(0xFF26334D)),
-                    ),
+                    border: Border(right: BorderSide(color: Color(0xFF26334D))),
                   ),
                   child: NavigationRail(
                     selectedIndex: safeIndex,
@@ -298,17 +333,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                             ? Badge(
                                 label: Text('${item.badgeCount}'),
                                 backgroundColor: AppTheme.dangerRose,
-                                child: Icon(item.selectedIcon, color: AppTheme.duckYellow),
+                                child: Icon(
+                                  item.selectedIcon,
+                                  color: AppTheme.duckYellow,
+                                ),
                               )
-                            : Icon(item.selectedIcon, color: AppTheme.duckYellow),
+                            : Icon(
+                                item.selectedIcon,
+                                color: AppTheme.duckYellow,
+                              ),
                         label: Text(item.label),
                       );
                     }).toList(),
                   ),
                 ),
-              Expanded(
-                child: navItems[safeIndex].screen,
-              ),
+              Expanded(child: navItems[safeIndex].screen),
             ],
           ),
           bottomNavigationBar: isDesktop
@@ -330,27 +369,43 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 3,
+                                ),
                                 decoration: BoxDecoration(
                                   color: isSelected
-                                      ? AppTheme.duckYellow.withValues(alpha: 0.22)
+                                      ? AppTheme.duckYellow.withValues(
+                                          alpha: 0.22,
+                                        )
                                       : Colors.transparent,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: item.badgeCount > 0
                                     ? Badge(
-                                        label: Text('${item.badgeCount}', style: const TextStyle(fontSize: 9)),
+                                        label: Text(
+                                          '${item.badgeCount}',
+                                          style: const TextStyle(fontSize: 9),
+                                        ),
                                         backgroundColor: AppTheme.dangerRose,
                                         child: Icon(
-                                          isSelected ? item.selectedIcon : item.icon,
+                                          isSelected
+                                              ? item.selectedIcon
+                                              : item.icon,
                                           size: 20,
-                                          color: isSelected ? AppTheme.duckYellow : AppTheme.darkTextMuted,
+                                          color: isSelected
+                                              ? AppTheme.duckYellow
+                                              : AppTheme.darkTextMuted,
                                         ),
                                       )
                                     : Icon(
-                                        isSelected ? item.selectedIcon : item.icon,
+                                        isSelected
+                                            ? item.selectedIcon
+                                            : item.icon,
                                         size: 20,
-                                        color: isSelected ? AppTheme.duckYellow : AppTheme.darkTextMuted,
+                                        color: isSelected
+                                            ? AppTheme.duckYellow
+                                            : AppTheme.darkTextMuted,
                                       ),
                               ),
                               const SizedBox(height: 3),
@@ -360,8 +415,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 9.5,
-                                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                  color: isSelected ? AppTheme.duckYellow : AppTheme.darkTextMuted,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: isSelected
+                                      ? AppTheme.duckYellow
+                                      : AppTheme.darkTextMuted,
                                 ),
                               ),
                             ],

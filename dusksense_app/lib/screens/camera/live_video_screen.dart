@@ -9,11 +9,13 @@ import '../../theme/app_theme.dart';
 class LiveVideoScreen extends StatefulWidget {
   final String initialCoopName;
   final String initialStreamUrl;
+  final bool embeddedInNav;
 
   const LiveVideoScreen({
     super.key,
     this.initialCoopName = 'Coop Alpha - Main Nesting Area',
     this.initialStreamUrl = 'ws://192.168.4.1:81/stream',
+    this.embeddedInNav = false,
   });
 
   @override
@@ -322,11 +324,14 @@ class _LiveVideoScreenState extends State<LiveVideoScreen> {
           : AppBar(
               backgroundColor: const Color(0xFF141A27),
               elevation: 0,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back_rounded, color: AppTheme.duckYellow),
-                tooltip: 'Back to Dashboard',
-                onPressed: () => Navigator.pop(context),
-              ),
+              automaticallyImplyLeading: !widget.embeddedInNav,
+              leading: widget.embeddedInNav
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.arrow_back_rounded, color: AppTheme.duckYellow),
+                      tooltip: 'Back to Dashboard',
+                      onPressed: () => Navigator.pop(context),
+                    ),
               title: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

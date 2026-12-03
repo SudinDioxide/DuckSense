@@ -3,9 +3,158 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../models/alert_model.dart';
+import '../models/inventory_model.dart';
 import '../providers/inventory_provider.dart';
 
 class PdfReportService {
+  static Future<void> generateAndPrintInvoice({
+    required CommercialSale sale,
+  }) async {
+    final pdf = pw.Document();
+    final dateOnlyFormat = DateFormat('dd MMM yyyy');
+    final currencyFormat = NumberFormat.currency(locale: 'en_MY', symbol: 'RM ');
+
+    const primaryTeal = PdfColor.fromInt(0xFF0D9488);
+    const darkHeader = PdfColor.fromInt(0xFF0F172A);
+    const subText = PdfColor.fromInt(0xFF475569);
+    const borderGrey = PdfColor.fromInt(0xFFCBD5E1);
+    const lightBg = PdfColor.fromInt(0xFFF8FAFC);
+
+    pdf.addPage(
+      pw.Page(
+        pageFormat: PdfPageFormat.a4,
+        margin: const pw.EdgeInsets.all(36),
+        build: (pw.Context context) {
+          return pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: [
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        'DUCKSENSE SMART DUCK COOP',
+                        style: pw.TextStyle(color: primaryTeal, fontSize: 18, fontWeight: pw.FontWeight.bold),
+                      ),
+                      pw.Text('Commercial Wholesale & Egg Sales', style: const pw.TextStyle(color: darkHeader, fontSize: 11)),
+                      pw.Text('Coop Alpha • Field Station 1', style: const pw.TextStyle(color: subText, fontSize: 9)),
+                    ],
+                  ),
+                  pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.end,
+                    children: [
+                      pw.Container(
+                        padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: pw.BoxDecoration(
+                          color: lightBg,
+                          border: pw.Border.all(color: primaryTeal),
+                          borderRadius: const pw.BorderRadius.all(pw.Radius.circular(4)),
+                        ),
+                        child: pw.Text('OFFICIAL INVOICE', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold, color: primaryTeal)),
+                      ),
+                      pw.SizedBox(height: 6),
+                      pw.Text('Invoice No: ${sale.invoiceNo}', style: pw.TextStyle(fontSize: 9.5, fontWeight: pw.FontWeight.bold, color: darkHeader)),
+                      pw.Text('Sale Date: ${dateOnlyFormat.format(sale.date)}', style: const pw.TextStyle(fontSize: 9, color: subText)),
+                    ],
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 16),
+              pw.Divider(color: primaryTeal, thickness: 1.5),
+              pw.SizedBox(height: 16),
+              pw.Container(
+                padding: const pw.EdgeInsets.all(12),
+                decoration: pw.BoxDecoration(
+                  color: lightBg,
+                  border: pw.Border.all(color: borderGrey),
+                  borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
+                ),
+                child: pw.Row(
+                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                  children: [
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.start,
+                      children: [
+                        pw.Text('BILLED TO:', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: subText)),
+                        pw.SizedBox(height: 3),
+                        pw.Text(sale.buyerName, style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: darkHeader)),
+                      ],
+                    ),
+                    pw.Column(
+                      crossAxisAlignment: pw.CrossAxisAlignment.end,
+                      children: [
+                        pw.Text('PAYMENT STATUS:', style: pw.TextStyle(fontSize: 8.5, fontWeight: pw.FontWeight.bold, color: subText)),
+                        pw.SizedBox(height: 3),
+                        pw.Text(sale.paymentStatus, style: pw.TextStyle(fontSize: 11, fontWeight: pw.FontWeight.bold, color: primaryTeal)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              pw.SizedBox(height: 20),
+              pw.Table(
+                border: pw.TableBorder.all(color: borderGrey, width: 0.6),
+                children: [
+                  pw.TableRow(
+                    decoration: const pw.BoxDecoration(color: lightBg),
+                    children: [
+                      _pdfHeaderCell('Description'),
+                      _pdfHeaderCell('Quantity (Eggs)'),
+                      _pdfHeaderCell('Unit Price (RM)'),
+                      _pdfHeaderCell('Total Amount (RM)'),
+                    ],
+                  ),
+                  pw.TableRow(
+                    children: [
+                      _pdfDataCell('Fresh Khaki Campbell Duck Eggs (Grade A/B)'),
+                      _pdfDataCell('${sale.quantityEggs}'),
+                      _pdfDataCell(sale.unitPrice.toStringAsFixed(2)),
+                      _pdfDataCell(sale.totalAmount.toStringAsFixed(2)),
+                    ],
+                  ),
+                ],
+              ),
+              pw.SizedBox(height: 16),
+              pw.Align(
+                alignment: pw.Alignment.centerRight,
+                child: pw.Container(
+                  padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: pw.BoxDecoration(
+                    color: lightBg,
+                    border: pw.Border.all(color: primaryTeal),
+                    borderRadius: const pw.BorderRadius.all(pw.Radius.circular(6)),
+                  ),
+                  child: pw.Text(
+                    'TOTAL: ${currencyFormat.format(sale.totalAmount)}',
+                    style: pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold, color: primaryTeal),
+                  ),
+                ),
+              ),
+              pw.Spacer(),
+              pw.Divider(color: borderGrey, thickness: 0.5),
+              pw.SizedBox(height: 6),
+              pw.Row(
+                mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
+                children: [
+                  pw.Text('Recorded By: ${sale.recordedBy}', style: const pw.TextStyle(fontSize: 8.5, color: subText)),
+                  pw.Text('Thank you for your business • DuskSense Farm', style: const pw.TextStyle(fontSize: 8.5, color: subText)),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    await Printing.layoutPdf(
+      onLayout: (PdfPageFormat format) async => pdf.save(),
+      name: 'Invoice_${sale.invoiceNo}.pdf',
+    );
+  }
+
   static Future<void> generateAndPrintAuditReport({
     required InventoryProvider inventory,
     required String generatedBy,

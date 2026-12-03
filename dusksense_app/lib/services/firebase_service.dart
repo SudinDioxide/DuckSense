@@ -78,6 +78,30 @@ class FirebaseService {
     return Stream.value(_fallbackActuator());
   }
 
+  // Stream Fan Automation Thresholds from RTDB
+  Stream<Map<String, double>?> streamConfig(String coopId) {
+    if (_isFirebaseInitialized && _rtdb != null) {
+      return _rtdb!.ref('coops/$coopId/config').onValue.map((event) {
+        final data = event.snapshot.value as Map<dynamic, dynamic>?;
+        if (data == null) return null;
+        return {
+          'ammonia_warn': (data['ammonia_warn'] as num?)?.toDouble() ?? 20.0,
+          'ammonia_hazard': (data['ammonia_hazard'] as num?)?.toDouble() ?? 25.0,
+          'temp_warn': (data['temp_warn'] as num?)?.toDouble() ?? 32.0,
+          'temp_hazard': (data['temp_hazard'] as num?)?.toDouble() ?? 35.0,
+        };
+      });
+    }
+    return const Stream.empty();
+  }
+
+  // Update Fan Automation Thresholds in RTDB
+  Future<void> updateConfig(String coopId, Map<String, dynamic> config) async {
+    if (_isFirebaseInitialized && _rtdb != null) {
+      await _rtdb!.ref('coops/$coopId/config').update(config);
+    }
+  }
+
   // Update Manual Override & Exhaust Fan
   Future<void> setFanOverride({
     required String coopId,
@@ -150,22 +174,6 @@ class FirebaseService {
     return const Stream.empty();
   }
 
-  // Stream Charity Infaq from Firestore
-  Stream<List<CharityInfaqDistribution>> streamCharityInfaq() {
-    if (_isFirebaseInitialized && _firestore != null) {
-      return _firestore!
-          .collection('charity_infaq')
-          .snapshots()
-          .map((snapshot) {
-        return snapshot.docs
-            .map((doc) => CharityInfaqDistribution.fromMap(doc.data(), doc.id))
-            .toList()
-          ..sort((a, b) => b.date.compareTo(a.date));
-      });
-    }
-    return const Stream.empty();
-  }
-
   // Stream Feed Silo Stock from Firestore
   Stream<double?> streamFeedStock(String coopId) {
     if (_isFirebaseInitialized && _firestore != null) {
@@ -193,13 +201,6 @@ class FirebaseService {
   Future<void> addCommercialSale(CommercialSale sale) async {
     if (_isFirebaseInitialized && _firestore != null) {
       await _firestore!.collection('commercial_sales').add(sale.toMap());
-    }
-  }
-
-  // Add Charity Infaq Distribution to Firestore
-  Future<void> addCharityInfaq(CharityInfaqDistribution infaq) async {
-    if (_isFirebaseInitialized && _firestore != null) {
-      await _firestore!.collection('charity_infaq').add(infaq.toMap());
     }
   }
 

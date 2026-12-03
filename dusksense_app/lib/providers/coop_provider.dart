@@ -34,6 +34,26 @@ class CoopProvider extends ChangeNotifier {
   Timer? _simulationTimer;
   final Random _random = Random();
 
+  // Configurable Fan Automation Thresholds (Manager-configurable)
+  double _ammoniaWarnThreshold = 20.0;
+  double _ammoniaHazardThreshold = 25.0;
+  double _tempWarnThreshold = 32.0;
+  double _tempHazardThreshold = 35.0;
+
+  double get ammoniaWarnThreshold => _ammoniaWarnThreshold;
+  double get ammoniaHazardThreshold => _ammoniaHazardThreshold;
+  double get tempWarnThreshold => _tempWarnThreshold;
+  double get tempHazardThreshold => _tempHazardThreshold;
+
+  bool isAmmoniaHazardFor(TelemetryData t) => t.ammoniaPpm >= _ammoniaHazardThreshold;
+  bool isAmmoniaWarningFor(TelemetryData t) =>
+      t.ammoniaPpm >= _ammoniaWarnThreshold && t.ammoniaPpm < _ammoniaHazardThreshold;
+  bool isTempHazardFor(TelemetryData t) => t.temperatureC >= _tempHazardThreshold;
+  bool isTempWarningFor(TelemetryData t) =>
+      t.temperatureC >= _tempWarnThreshold && t.temperatureC < _tempHazardThreshold;
+  bool hasAnyHazardFor(TelemetryData t) =>
+      isAmmoniaHazardFor(t) || isTempHazardFor(t) || t.predatorDetected;
+
   TelemetryData get currentTelemetry => _currentTelemetry;
   ActuatorState get currentActuator => _currentActuator;
   List<TelemetryData> get telemetryHistory => List.unmodifiable(_telemetryHistory);
@@ -76,6 +96,63 @@ class CoopProvider extends ChangeNotifier {
         notifyListeners();
       }
     });
+
+    _firebaseService.streamConfig(coopId).listen((config) {
+      if (config != null) {
+        _ammoniaWarnThreshold = config['ammonia_warn'] ?? _ammoniaWarnThreshold;
+        _ammoniaHazardThreshold = config['ammonia_hazard'] ?? _ammoniaHazardThreshold;
+        _tempWarnThreshold = config['temp_warn'] ?? _tempWarnThreshold;
+        _tempHazardThreshold = config['temp_hazard'] ?? _tempHazardThreshold;
+        _applyAutoFanLogic();
+        notifyListeners();
+      }
+    });
+  }
+
+  void _applyAutoFanLogic() {
+    if (!_currentActuator.manualOverride) {
+      final needFan = _currentTelemetry.ammoniaPpm > _ammoniaWarnThreshold ||
+          _currentTelemetry.temperatureC > _tempWarnThreshold;
+      final speed = needFan ? 100 : 0;
+      _currentActuator = ActuatorState(
+        exhaustFan: needFan,
+        fanSpeed: speed,
+        siren: _currentActuator.siren,
+        manualOverride: false,
+        mode: 'AUTOMATIC_AI',
+        lastUpdated: DateTime.now(),
+      );
+    }
+  }
+
+  Future<void> updateAutomationThresholds({
+    required double ammoniaWarn,
+    required double ammoniaHazard,
+    required double tempWarn,
+    required double tempHazard,
+  }) async {
+    _ammoniaWarnThreshold = ammoniaWarn;
+    _ammoniaHazardThreshold = ammoniaHazard;
+    _tempWarnThreshold = tempWarn;
+    _tempHazardThreshold = tempHazard;
+    _applyAutoFanLogic();
+    await _firebaseService.updateConfig(coopId, {
+      'ammonia_warn': ammoniaWarn,
+      'ammonia_hazard': ammoniaHazard,
+      'temp_warn': tempWarn,
+      'temp_hazard': tempHazard,
+      'updated_at': DateTime.now().toIso8601String(),
+    });
+    notifyListeners();
+  }
+
+  Future<void> resetDefaultThresholds() async {
+    await updateAutomationThresholds(
+      ammoniaWarn: 20.0,
+      ammoniaHazard: 25.0,
+      tempWarn: 32.0,
+      tempHazard: 35.0,
+    );
   }
 
   void _initializeSeedData() {
@@ -143,8 +220,9 @@ class CoopProvider extends ChangeNotifier {
 
     // Auto ventilation check if manual override is OFF
     if (!_currentActuator.manualOverride) {
-      bool needFan = _currentTelemetry.ammoniaPpm > 20.0 || _currentTelemetry.temperatureC > 32.0;
-      int speed = _currentTelemetry.ammoniaPpm > 25.0 ? 100 : (needFan ? 75 : 0);
+      bool needFan = _currentTelemetry.ammoniaPpm > _ammoniaWarnThreshold ||
+          _currentTelemetry.temperatureC > _tempWarnThreshold;
+      int speed = needFan ? 100 : 0;
       _currentActuator = ActuatorState(
         exhaustFan: needFan,
         fanSpeed: speed,
@@ -213,10 +291,12 @@ class CoopProvider extends ChangeNotifier {
 
   // Manual Trigger for Testing Hazard Spike
   void triggerTestHazard() {
+    final testAmmonia = (_ammoniaHazardThreshold + 2.4).clamp(27.4, 40.0);
+    final testTemp = (_tempHazardThreshold + 1.8).clamp(36.8, 45.0);
     _currentTelemetry = TelemetryData(
-      temperatureC: 36.8,
+      temperatureC: double.parse(testTemp.toStringAsFixed(1)),
       humidityRh: 79.2,
-      ammoniaPpm: 27.4,
+      ammoniaPpm: double.parse(testAmmonia.toStringAsFixed(1)),
       timestamp: DateTime.now(),
       predatorConfidence: 0.05,
       predatorDetected: false,
@@ -241,13 +321,13 @@ class CoopProvider extends ChangeNotifier {
         type: AlertType.ammoniaHazard,
         severity: AlertSeverity.critical,
         title: 'Critical Ammonia & Heat Spike (Simulation)',
-        message: 'Ammonia: 27.4 PPM (>25.0 threshold) | Temp: 36.8°C (>35.0 threshold). Automated fan boosted to 100%.',
+        message: 'Ammonia: ${testAmmonia.toStringAsFixed(1)} PPM (>${_ammoniaHazardThreshold.toStringAsFixed(1)} threshold) | Temp: ${testTemp.toStringAsFixed(1)}°C (>${_tempHazardThreshold.toStringAsFixed(1)} threshold). Exhaust fan turned ON.',
         timestamp: DateTime.now(),
       ),
     );
     NotificationService().showNotification(
       title: 'Critical Ammonia & Heat Spike',
-      body: 'Ammonia: 27.4 PPM (>25.0 threshold) | Temp: 36.8°C. Automated exhaust fan boosted to 100%.',
+      body: 'Ammonia: ${testAmmonia.toStringAsFixed(1)} PPM | Temp: ${testTemp.toStringAsFixed(1)}°C. Automated exhaust fan turned ON.',
     );
     notifyListeners();
   }

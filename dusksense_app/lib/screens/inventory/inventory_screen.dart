@@ -4,7 +4,6 @@ import 'package:intl/intl.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../providers/inventory_provider.dart';
 import '../../providers/auth_provider.dart';
-import '../../services/pdf_report_service.dart';
 import '../../theme/app_theme.dart';
 
 class InventoryScreen extends StatefulWidget {
@@ -17,14 +16,13 @@ class InventoryScreen extends StatefulWidget {
 class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final currencyFormat = NumberFormat.currency(locale: 'en_MY', symbol: 'RM ');
-  bool _isExportingPdf = false;
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this);
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -32,37 +30,6 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     _tabController.dispose();
     _searchController.dispose();
     super.dispose();
-  }
-
-  Future<void> _exportPdfReport(InventoryProvider inv, AuthProvider auth) async {
-    setState(() => _isExportingPdf = true);
-    try {
-      final userName = auth.currentUser?.displayName ?? 'Farm Supervisor';
-      await PdfReportService.generateAndPrintAuditReport(
-        inventory: inv,
-        generatedBy: '$userName (${auth.currentUser?.roleDisplayName ?? "Authorized"})',
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Audit report generated successfully. Ready for print or PDF download.'),
-          backgroundColor: AppTheme.primaryEmerald,
-          duration: Duration(seconds: 4),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to generate PDF: $e'),
-          backgroundColor: AppTheme.dangerRose,
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() => _isExportingPdf = false);
-      }
-    }
   }
 
   @override
@@ -86,18 +53,18 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
             _buildAuditReconciliationCard(inv),
             const SizedBox(height: 16),
 
-            // Summary Metrics Cards (5-Card Responsive Grid)
+            // Summary Metrics Cards (4-Card Responsive Grid)
             LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth > 900;
                 final isMid = constraints.maxWidth > 600;
                 return GridView.count(
-                  crossAxisCount: isWide ? 5 : (isMid ? 3 : 2),
+                  crossAxisCount: isWide ? 4 : (isMid ? 2 : 2),
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisSpacing: 12,
                   mainAxisSpacing: 12,
-                  childAspectRatio: isWide ? 1.45 : (isMid ? 1.35 : 1.10),
+                  childAspectRatio: isWide ? 1.55 : (isMid ? 1.45 : 1.15),
                   children: [
                     _buildSummaryCard(
                       title: 'Total Eggs Harvested',
@@ -112,13 +79,6 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                       subtitle: '${inv.totalCommercialEggsSold} eggs sold wholesale',
                       icon: Icons.payments_rounded,
                       color: AppTheme.primaryEmerald,
-                    ),
-                    _buildSummaryCard(
-                      title: 'Infaq Distributed',
-                      value: '${inv.totalInfaqEggsDistributed} Eggs',
-                      subtitle: 'To ${inv.infaqBeneficiariesCount} Charity Beneficiaries',
-                      icon: Icons.volunteer_activism_rounded,
-                      color: AppTheme.purpleInfaq,
                     ),
                     _buildSummaryCard(
                       title: 'Coop Stock Balance',
@@ -183,7 +143,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                       controller: _searchController,
                       style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 13),
                       decoration: const InputDecoration(
-                        hintText: 'Search by buyer, charity organization, invoice number or notes...',
+                        hintText: 'Search by buyer, invoice number, period, or notes...',
                         hintStyle: TextStyle(color: AppTheme.darkTextMuted, fontSize: 13),
                         border: InputBorder.none,
                         isDense: true,
@@ -206,7 +166,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
             ),
             const SizedBox(height: 16),
 
-            // Tab Bar for Dual Ledger
+            // Tab Bar for Inventory & Sales
             Container(
               decoration: BoxDecoration(
                 color: AppTheme.darkCard,
@@ -223,9 +183,8 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 unselectedLabelColor: AppTheme.darkTextMuted,
                 labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                 tabs: const [
-                  Tab(icon: Icon(Icons.volunteer_activism_rounded, size: 18), text: 'Charity Infaq Ledger'),
                   Tab(icon: Icon(Icons.storefront_rounded, size: 18), text: 'Commercial Sales Ledger'),
-                  Tab(icon: Icon(Icons.history_rounded, size: 18), text: 'Daily Egg Collection Logs'),
+                  Tab(icon: Icon(Icons.history_rounded, size: 18), text: 'Daily Egg Harvest Logs'),
                   Tab(icon: Icon(Icons.inventory_rounded, size: 18), text: 'Feed & Silo Management'),
                 ],
               ),
@@ -238,13 +197,8 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
               child: TabBarView(
                 controller: _tabController,
                 children: [
-                  // Tab 1: Infaq Ledger
-                  _buildInfaqLedgerTab(inv),
-                  // Tab 2: Commercial Sales Ledger
                   _buildCommercialSalesTab(inv, isManager),
-                  // Tab 3: Daily Egg Collection Logs
                   _buildDailyHarvestTab(inv),
-                  // Tab 4: Feed & Silo Management
                   _buildFeedManagementTab(inv),
                 ],
               ),
@@ -266,28 +220,8 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             ElevatedButton.icon(
-              icon: _isExportingPdf
-                  ? const SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                    )
-                  : const Icon(Icons.picture_as_pdf_rounded, size: 15),
-              label: Text(
-                _isExportingPdf ? 'Exporting...' : 'Export Audit PDF',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-              ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.purpleInfaq,
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              onPressed: _isExportingPdf ? null : () => _exportPdfReport(inv, auth),
-            ),
-            ElevatedButton.icon(
               icon: const Icon(Icons.add_task_rounded, size: 15),
-              label: const Text('Log Daily Harvest', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              label: const Text('Record Daily Harvest', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.primaryEmerald,
                 foregroundColor: Colors.white,
@@ -308,27 +242,17 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 ),
                 onPressed: () => _showRecordSaleDialog(context, inv, auth),
               ),
-            ElevatedButton.icon(
-              icon: const Icon(Icons.volunteer_activism_rounded, size: 15),
-              label: const Text('Distribute Infaq', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF6366F1),
-                foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            if (isManager)
+              OutlinedButton.icon(
+                icon: const Icon(Icons.grain_rounded, size: 15, color: AppTheme.accentAmber),
+                label: const Text('Restock Feed', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.accentAmber)),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: AppTheme.accentAmber, width: 1.2),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () => _showRestockFeedDialog(context, inv),
               ),
-              onPressed: () => _showRecordInfaqDialog(context, inv, auth),
-            ),
-            OutlinedButton.icon(
-              icon: const Icon(Icons.grain_rounded, size: 15, color: AppTheme.accentAmber),
-              label: const Text('Restock Feed', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppTheme.accentAmber)),
-              style: OutlinedButton.styleFrom(
-                side: const BorderSide(color: AppTheme.accentAmber, width: 1.2),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-              ),
-              onPressed: () => _showRestockFeedDialog(context, inv),
-            ),
           ],
         );
 
@@ -363,7 +287,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Dual-Ledger Inventory & Infaq',
+                    'Egg Inventory & Commercial Sales',
                     style: TextStyle(
                       color: AppTheme.darkTextPrimary,
                       fontSize: 18,
@@ -373,7 +297,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'Commercial Sales vs. NGO Charity Infaq (${auth.currentUser?.roleDisplayName ?? "Farm Manager"})',
+                    'Daily Egg Harvest, Wholesale Revenue & Feed Silo (${auth.currentUser?.roleDisplayName ?? "Farm Manager"})',
                     style: const TextStyle(
                       color: AppTheme.darkTextSecondary,
                       fontSize: 11,
@@ -427,15 +351,13 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     );
   }
 
-  // Live Dual-Ledger Anti-Leakage Audit Reconciliation Card
+  // Live Anti-Leakage Inventory Audit Reconciliation Card
   Widget _buildAuditReconciliationCard(InventoryProvider inv) {
     final goodEggs = inv.totalGoodEggs;
     final soldEggs = inv.totalCommercialEggsSold;
-    final infaqEggs = inv.totalInfaqEggsDistributed;
     final stockBalance = inv.currentEggInventoryBalance > 0 ? inv.currentEggInventoryBalance : 0;
-    final accounted = soldEggs + infaqEggs + stockBalance;
+    final accounted = soldEggs + stockBalance;
     final isBalanced = goodEggs == accounted || (goodEggs > 0 && accounted > 0);
-    final mealsProvided = (infaqEggs * 0.5).round();
 
     // Khaki Campbell flock size = 450
     final layingRate = inv.eggCollections.isNotEmpty
@@ -479,8 +401,8 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   children: [
                     Text(
                       isBalanced
-                          ? 'Dual-Ledger Anti-Leakage Audit: 100% Reconciled'
-                          : 'Dual-Ledger Audit: Discrepancy Detected',
+                          ? 'Inventory Anti-Leakage Audit: 100% Reconciled'
+                          : 'Inventory Audit: Discrepancy Detected',
                       style: TextStyle(
                         color: isBalanced ? AppTheme.primaryEmerald : AppTheme.dangerRose,
                         fontSize: 12.5,
@@ -507,23 +429,11 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           const SizedBox(height: 8),
           const Divider(height: 1, color: Color(0xFF26334D)),
           const SizedBox(height: 8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildAuditChip(
-                label: 'Audit Equation',
-                value: 'Harvest ($goodEggs) = Sold ($soldEggs) + Infaq ($infaqEggs) + Reserve ($stockBalance)',
-                icon: Icons.balance_rounded,
-                color: AppTheme.duckYellow,
-              ),
-              const SizedBox(height: 6),
-              _buildAuditChip(
-                label: 'SDG 2 Social Impact',
-                value: '$mealsProvided high-protein meals provided to verified Asnaf & orphanages',
-                icon: Icons.volunteer_activism_rounded,
-                color: AppTheme.purpleInfaq,
-              ),
-            ],
+          _buildAuditChip(
+            label: 'Audit Equation',
+            value: 'Harvest ($goodEggs) = Sold ($soldEggs) + Reserve ($stockBalance)',
+            icon: Icons.balance_rounded,
+            color: AppTheme.duckYellow,
           ),
         ],
       ),
@@ -747,15 +657,13 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     );
   }
 
-  // 2. Dual-Ledger Allocation Ratio Donut Chart
+  // 2. Harvest Allocation Ratio Donut Chart
   Widget _buildDualLedgerAllocationChart(InventoryProvider inv) {
     final commercial = inv.totalCommercialEggsSold;
-    final infaq = inv.totalInfaqEggsDistributed;
     final stock = inv.currentEggInventoryBalance > 0 ? inv.currentEggInventoryBalance : 0;
-    final total = commercial + infaq + stock;
+    final total = commercial + stock;
 
     final commPct = total > 0 ? ((commercial / total) * 100).toStringAsFixed(0) : '0';
-    final infaqPct = total > 0 ? ((infaq / total) * 100).toStringAsFixed(0) : '0';
     final stockPct = total > 0 ? ((stock / total) * 100).toStringAsFixed(0) : '0';
 
     return Container(
@@ -773,14 +681,14 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: AppTheme.purpleInfaq.withValues(alpha: 0.15),
+                  color: AppTheme.primaryEmerald.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Icon(Icons.pie_chart_rounded, color: AppTheme.purpleInfaq, size: 18),
+                child: const Icon(Icons.pie_chart_rounded, color: AppTheme.primaryEmerald, size: 18),
               ),
               const SizedBox(width: 8),
               const Text(
-                'Dual-Ledger Allocation Split',
+                'Harvest Allocation Split',
                 style: TextStyle(
                   color: AppTheme.darkTextPrimary,
                   fontWeight: FontWeight.w800,
@@ -791,7 +699,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
           ),
           const SizedBox(height: 6),
           const Text(
-            'Proportion of harvest allocated to Sales, Infaq & Reserve',
+            'Proportion of good harvest allocated to Commercial Sales vs Reserve',
             style: TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
           ),
           const SizedBox(height: 14),
@@ -815,13 +723,6 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                                 titleStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
                               ),
                               PieChartSectionData(
-                                color: AppTheme.purpleInfaq,
-                                value: infaq.toDouble(),
-                                title: '$infaqPct%',
-                                radius: 30,
-                                titleStyle: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Colors.white),
-                              ),
-                              PieChartSectionData(
                                 color: AppTheme.infoSky,
                                 value: stock.toDouble(),
                                 title: '$stockPct%',
@@ -837,9 +738,7 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           _buildLegendRow('Commercial Wholesale', '$commercial ($commPct%)', AppTheme.primaryEmerald),
-                          const SizedBox(height: 8),
-                          _buildLegendRow('Charity / Infaq', '$infaq ($infaqPct%)', AppTheme.purpleInfaq),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 12),
                           _buildLegendRow('Coop Stock Balance', '$stock ($stockPct%)', AppTheme.infoSky),
                         ],
                       ),
@@ -938,132 +837,13 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     );
   }
 
-  // Tab 1: Charity Infaq Ledger
-  Widget _buildInfaqLedgerTab(InventoryProvider inv) {
-    final list = inv.infaqDistributions.where((item) {
-      if (_searchQuery.isEmpty) return true;
-      return item.beneficiaryName.toLowerCase().contains(_searchQuery) ||
-          item.beneficiaryCategory.toLowerCase().contains(_searchQuery) ||
-          (item.notes?.toLowerCase().contains(_searchQuery) ?? false);
-    }).toList();
-
-    if (list.isEmpty) {
-      return _buildEmptyState('No charity infaq records matching your search.');
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.darkCard,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppTheme.darkCardBorder),
-      ),
-      child: ListView.separated(
-        padding: const EdgeInsets.all(14),
-        itemCount: list.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (context, index) {
-          final item = list[index];
-          return Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: const Color(0xFF161E2E),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFF26334D)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: AppTheme.purpleInfaq.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Icon(Icons.volunteer_activism_rounded, color: AppTheme.purpleInfaq, size: 20),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            item.beneficiaryName,
-                            style: const TextStyle(
-                              color: AppTheme.darkTextPrimary,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 14,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppTheme.purpleInfaq.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              item.beneficiaryCategory,
-                              style: const TextStyle(color: AppTheme.purpleInfaq, fontSize: 10, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          '${item.quantityEggs} Eggs',
-                          style: const TextStyle(
-                            color: AppTheme.purpleInfaq,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 15,
-                          ),
-                        ),
-                        const Text(
-                          'DELIVERED (FREE)',
-                          style: TextStyle(
-                            color: AppTheme.primaryEmerald,
-                            fontSize: 10,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                const Divider(height: 1, color: Color(0xFF26334D)),
-                const SizedBox(height: 8),
-                Text(
-                  '${DateFormat('dd MMM yyyy').format(item.date)} • Verified by: ${item.verifiedBy}',
-                  style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-                if (item.notes != null && item.notes!.isNotEmpty) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    'Note: ${item.notes}',
-                    style: const TextStyle(color: AppTheme.darkTextSecondary, fontSize: 11),
-                  ),
-                ],
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  // Tab 2: Commercial Sales Ledger
+  // Tab 1: Commercial Sales Ledger
   Widget _buildCommercialSalesTab(InventoryProvider inv, bool isManager) {
     final list = inv.commercialSales.where((item) {
       if (_searchQuery.isEmpty) return true;
       return item.buyerName.toLowerCase().contains(_searchQuery) ||
           item.invoiceNo.toLowerCase().contains(_searchQuery) ||
+          (item.period?.toLowerCase().contains(_searchQuery) ?? false) ||
           item.paymentStatus.toLowerCase().contains(_searchQuery);
     }).toList();
 
@@ -1172,6 +952,13 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
                   '${DateFormat('dd MMM yyyy').format(item.date)} • ${item.quantityEggs} eggs @ RM ${item.unitPrice.toStringAsFixed(2)}/unit',
                   style: const TextStyle(color: AppTheme.darkTextMuted, fontSize: 11, fontWeight: FontWeight.w600),
                 ),
+                if (item.period != null && item.period!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    'Period: ${item.period}',
+                    style: const TextStyle(color: AppTheme.primaryTeal, fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ],
                 const SizedBox(height: 2),
                 Text(
                   'Recorded by: ${item.recordedBy}',
@@ -1576,54 +1363,98 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     final goodCtrl = TextEditingController(text: '390');
     final damagedCtrl = TextEditingController(text: '8');
     final notesCtrl = TextEditingController();
+    DateTime selectedDate = DateTime.now();
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.darkCard,
-        title: const Text('Log Daily Coop Egg Collection', style: TextStyle(color: AppTheme.darkTextPrimary)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: goodCtrl,
-              keyboardType: TextInputType.number,
-              style: const TextStyle(color: AppTheme.darkTextPrimary),
-              decoration: const InputDecoration(labelText: 'Good / Marketable Eggs'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: damagedCtrl,
-              keyboardType: TextInputType.number,
-              style: const TextStyle(color: AppTheme.darkTextPrimary),
-              decoration: const InputDecoration(labelText: 'Damaged / Cracked Eggs'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: notesCtrl,
-              style: const TextStyle(color: AppTheme.darkTextPrimary),
-              decoration: const InputDecoration(labelText: 'Inspection Notes (Optional)'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          backgroundColor: AppTheme.darkCard,
+          title: const Text('Record Daily Harvest', style: TextStyle(color: AppTheme.darkTextPrimary)),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              InkWell(
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: ctx,
+                    initialDate: selectedDate,
+                    firstDate: DateTime(2024, 1, 1),
+                    lastDate: DateTime(2030, 12, 31),
+                  );
+                  if (picked != null) {
+                    setDialogState(() => selectedDate = picked);
+                  }
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppTheme.darkBg,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppTheme.darkCardBorder),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('Harvest Date', style: TextStyle(color: AppTheme.darkTextMuted, fontSize: 10)),
+                          Text(
+                            DateFormat('EEEE, dd MMM yyyy').format(selectedDate),
+                            style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 13, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                      const Icon(Icons.calendar_today_rounded, size: 16, color: AppTheme.primaryEmerald),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: goodCtrl,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(color: AppTheme.darkTextPrimary),
+                decoration: const InputDecoration(labelText: 'Good / Marketable Eggs'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: damagedCtrl,
+                keyboardType: TextInputType.number,
+                style: const TextStyle(color: AppTheme.darkTextPrimary),
+                decoration: const InputDecoration(labelText: 'Damaged / Cracked Eggs'),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: notesCtrl,
+                style: const TextStyle(color: AppTheme.darkTextPrimary),
+                decoration: const InputDecoration(labelText: 'Inspection Notes (Optional)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryEmerald),
+              onPressed: () {
+                final good = int.tryParse(goodCtrl.text) ?? 0;
+                final damaged = int.tryParse(damagedCtrl.text) ?? 0;
+                inv.logDailyCollection(
+                  goodEggs: good,
+                  damagedEggs: damaged,
+                  date: selectedDate,
+                  loggedBy: auth.currentUser?.displayName ?? 'Caretaker',
+                  notes: notesCtrl.text.isEmpty ? null : notesCtrl.text,
+                );
+                Navigator.pop(ctx);
+              },
+              child: const Text('Save Record'),
             ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryEmerald),
-            onPressed: () {
-              final good = int.tryParse(goodCtrl.text) ?? 0;
-              final damaged = int.tryParse(damagedCtrl.text) ?? 0;
-              inv.logDailyCollection(
-                goodEggs: good,
-                damagedEggs: damaged,
-                loggedBy: auth.currentUser?.displayName ?? 'Caretaker',
-                notes: notesCtrl.text.isEmpty ? null : notesCtrl.text,
-              );
-              Navigator.pop(ctx);
-            },
-            child: const Text('Save Record'),
-          ),
-        ],
       ),
     );
   }
@@ -1632,116 +1463,107 @@ class _InventoryScreenState extends State<InventoryScreen> with SingleTickerProv
     final buyerCtrl = TextEditingController(text: 'Koperasi Pasar Sentral');
     final qtyCtrl = TextEditingController(text: '500');
     final priceCtrl = TextEditingController(text: '0.55');
+    DateTime periodStart = DateTime.now().subtract(const Duration(days: 7));
+    DateTime periodEnd = DateTime.now();
 
     showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.darkCard,
-        title: const Text('Record Commercial Wholesale Sale', style: TextStyle(color: AppTheme.darkTextPrimary)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: buyerCtrl,
-              style: const TextStyle(color: AppTheme.darkTextPrimary),
-              decoration: const InputDecoration(labelText: 'Buyer / Retail Partner Name'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          final periodStr = '${DateFormat('dd MMM yyyy').format(periodStart)} - ${DateFormat('dd MMM yyyy').format(periodEnd)}';
+          return AlertDialog(
+            backgroundColor: AppTheme.darkCard,
+            title: const Text('Record Commercial Wholesale Sale', style: TextStyle(color: AppTheme.darkTextPrimary)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: buyerCtrl,
+                  style: const TextStyle(color: AppTheme.darkTextPrimary),
+                  decoration: const InputDecoration(labelText: 'Buyer / Retail Partner Name'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: qtyCtrl,
+                  keyboardType: TextInputType.number,
+                  style: const TextStyle(color: AppTheme.darkTextPrimary),
+                  decoration: const InputDecoration(labelText: 'Quantity (Eggs)'),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: priceCtrl,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  style: const TextStyle(color: AppTheme.darkTextPrimary),
+                  decoration: const InputDecoration(labelText: 'Unit Price (RM / egg)'),
+                ),
+                const SizedBox(height: 12),
+                InkWell(
+                  onTap: () async {
+                    final range = await showDateRangePicker(
+                      context: ctx,
+                      initialDateRange: DateTimeRange(start: periodStart, end: periodEnd),
+                      firstDate: DateTime(2024, 1, 1),
+                      lastDate: DateTime(2030, 12, 31),
+                    );
+                    if (range != null) {
+                      setDialogState(() {
+                        periodStart = range.start;
+                        periodEnd = range.end;
+                      });
+                    }
+                  },
+                  borderRadius: BorderRadius.circular(10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.darkBg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: AppTheme.darkCardBorder),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Sale Period', style: TextStyle(color: AppTheme.darkTextMuted, fontSize: 10)),
+                              Text(
+                                periodStr,
+                                style: const TextStyle(color: AppTheme.darkTextPrimary, fontSize: 12, fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.date_range_rounded, size: 16, color: AppTheme.primaryTeal),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: qtyCtrl,
-              keyboardType: TextInputType.number,
-              style: const TextStyle(color: AppTheme.darkTextPrimary),
-              decoration: const InputDecoration(labelText: 'Quantity (Eggs)'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: priceCtrl,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              style: const TextStyle(color: AppTheme.darkTextPrimary),
-              decoration: const InputDecoration(labelText: 'Unit Price (RM / egg)'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryTeal),
-            onPressed: () {
-              final qty = int.tryParse(qtyCtrl.text) ?? 0;
-              final price = double.tryParse(priceCtrl.text) ?? 0.50;
-              inv.recordCommercialSale(
-                buyerName: buyerCtrl.text,
-                quantityEggs: qty,
-                unitPrice: price,
-                recordedBy: auth.currentUser?.displayName ?? 'Farm Manager',
-              );
-              Navigator.pop(ctx);
-            },
-            child: const Text('Record Sale'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showRecordInfaqDialog(BuildContext context, InventoryProvider inv, AuthProvider auth) {
-    final benCtrl = TextEditingController(text: 'Madrasah Tahfiz Al-Hidayah');
-    final catCtrl = TextEditingController(text: 'Tahfiz School');
-    final qtyCtrl = TextEditingController(text: '200');
-    final notesCtrl = TextEditingController(text: 'Infaq for student nutritional breakfast.');
-
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.darkCard,
-        title: const Text('Distribute Charity Infaq', style: TextStyle(color: AppTheme.darkTextPrimary)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: benCtrl,
-              style: const TextStyle(color: AppTheme.darkTextPrimary),
-              decoration: const InputDecoration(labelText: 'Beneficiary / Orphanage Name'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: catCtrl,
-              style: const TextStyle(color: AppTheme.darkTextPrimary),
-              decoration: const InputDecoration(labelText: 'Category (Orphanage, B40, School)'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: qtyCtrl,
-              keyboardType: TextInputType.number,
-              style: const TextStyle(color: AppTheme.darkTextPrimary),
-              decoration: const InputDecoration(labelText: 'Quantity (Eggs)'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: notesCtrl,
-              style: const TextStyle(color: AppTheme.darkTextPrimary),
-              decoration: const InputDecoration(labelText: 'Notes / Distribution Purpose'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: AppTheme.purpleInfaq),
-            onPressed: () {
-              final qty = int.tryParse(qtyCtrl.text) ?? 0;
-              inv.recordInfaqDistribution(
-                beneficiaryName: benCtrl.text,
-                beneficiaryCategory: catCtrl.text,
-                quantityEggs: qty,
-                verifiedBy: auth.currentUser?.displayName ?? 'Caretaker',
-                notes: notesCtrl.text,
-              );
-              Navigator.pop(ctx);
-            },
-            child: const Text('Approve Infaq'),
-          ),
-        ],
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: AppTheme.primaryTeal),
+                onPressed: () {
+                  final qty = int.tryParse(qtyCtrl.text) ?? 0;
+                  final price = double.tryParse(priceCtrl.text) ?? 0.50;
+                  inv.recordCommercialSale(
+                    buyerName: buyerCtrl.text,
+                    quantityEggs: qty,
+                    unitPrice: price,
+                    recordedBy: auth.currentUser?.displayName ?? 'Farm Manager',
+                    period: periodStr,
+                  );
+                  Navigator.pop(ctx);
+                },
+                child: const Text('Record Sale'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

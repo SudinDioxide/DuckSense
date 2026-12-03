@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:fl_chart/fl_chart.dart';
 import '../theme/app_theme.dart';
 
 class SensorGaugeCard extends StatelessWidget {
@@ -15,6 +16,7 @@ class SensorGaugeCard extends StatelessWidget {
   final String? trendText;
   final IconData? trendIcon;
   final Color? trendColor;
+  final List<double>? historyValues;
 
   const SensorGaugeCard({
     super.key,
@@ -31,6 +33,7 @@ class SensorGaugeCard extends StatelessWidget {
     this.trendText,
     this.trendIcon,
     this.trendColor,
+    this.historyValues,
   });
 
   @override
@@ -118,34 +121,57 @@ class SensorGaugeCard extends StatelessWidget {
             ),
           ),
 
-          // Value and Unit
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text(
-                  value,
-                  style: const TextStyle(
-                    color: AppTheme.darkTextPrimary,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: -0.5,
+          // Value, Unit & Integrated Sparkline Graph
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                flex: 3,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        value,
+                        style: const TextStyle(
+                          color: AppTheme.darkTextPrimary,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        unit,
+                        style: TextStyle(
+                          color: accentColor,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 4),
-                Text(
-                  unit,
-                  style: TextStyle(
-                    color: accentColor,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
+              ),
+              if (historyValues != null && historyValues!.length >= 2) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: SizedBox(
+                    height: 30,
+                    child: _buildSparkline(
+                      historyValues!,
+                      isHazard
+                          ? AppTheme.statusHazard
+                          : (isWarning ? AppTheme.statusWarning : accentColor),
+                    ),
                   ),
                 ),
               ],
-            ),
+            ],
           ),
 
           // Micro Progress & Subtitle
@@ -206,6 +232,58 @@ class SensorGaugeCard extends StatelessWidget {
                 ),
               ],
             ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSparkline(List<double> values, Color lineColor) {
+    final recent = values.length > 15 ? values.sublist(values.length - 15) : values;
+    double minV = recent.reduce((a, b) => a < b ? a : b);
+    double maxV = recent.reduce((a, b) => a > b ? a : b);
+    if ((maxV - minV).abs() < 0.5) {
+      minV -= 1.0;
+      maxV += 1.0;
+    } else {
+      final pad = (maxV - minV) * 0.15;
+      minV -= pad;
+      maxV += pad;
+    }
+
+    final spots = List.generate(
+      recent.length,
+      (i) => FlSpot(i.toDouble(), recent[i]),
+    );
+
+    return LineChart(
+      LineChartData(
+        minY: minV,
+        maxY: maxV,
+        gridData: const FlGridData(show: false),
+        titlesData: const FlTitlesData(show: false),
+        borderData: FlBorderData(show: false),
+        lineTouchData: const LineTouchData(enabled: false),
+        lineBarsData: [
+          LineChartBarData(
+            spots: spots,
+            isCurved: true,
+            curveSmoothness: 0.35,
+            color: lineColor,
+            barWidth: 2,
+            isStrokeCapRound: true,
+            dotData: const FlDotData(show: false),
+            belowBarData: BarAreaData(
+              show: true,
+              gradient: LinearGradient(
+                colors: [
+                  lineColor.withValues(alpha: 0.25),
+                  lineColor.withValues(alpha: 0.0),
+                ],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              ),
+            ),
           ),
         ],
       ),

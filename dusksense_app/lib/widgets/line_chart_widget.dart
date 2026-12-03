@@ -6,11 +6,15 @@ import '../theme/app_theme.dart';
 class RealtimeLineChartWidget extends StatelessWidget {
   final List<TelemetryData> history;
   final bool showAmmonia;
+  final double? warnThreshold;
+  final double? hazardThreshold;
 
   const RealtimeLineChartWidget({
     super.key,
     required this.history,
     this.showAmmonia = true,
+    this.warnThreshold,
+    this.hazardThreshold,
   });
 
   @override
@@ -83,7 +87,9 @@ class RealtimeLineChartWidget extends StatelessWidget {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  showAmmonia ? 'Threshold: 20/25 PPM' : 'Threshold: 32/35 °C',
+                  showAmmonia
+                      ? 'Threshold: ${(warnThreshold ?? 20).toStringAsFixed(0)}/${(hazardThreshold ?? 25).toStringAsFixed(0)} PPM'
+                      : 'Threshold: ${(warnThreshold ?? 32).toStringAsFixed(0)}/${(hazardThreshold ?? 35).toStringAsFixed(0)} °C',
                   style: TextStyle(
                     color: primaryColor,
                     fontSize: 10,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import '../models/inventory_model.dart';
 import '../services/firebase_service.dart';
 
@@ -7,7 +8,6 @@ class InventoryProvider extends ChangeNotifier {
 
   final List<EggCollection> _eggCollections = [];
   final List<CommercialSale> _commercialSales = [];
-  final List<CharityInfaqDistribution> _infaqDistributions = [];
 
   // Feed Stock Management
   double _currentFeedStockKg = 320.0; // Initial stock
@@ -15,7 +15,6 @@ class InventoryProvider extends ChangeNotifier {
 
   List<EggCollection> get eggCollections => List.unmodifiable(_eggCollections);
   List<CommercialSale> get commercialSales => List.unmodifiable(_commercialSales);
-  List<CharityInfaqDistribution> get infaqDistributions => List.unmodifiable(_infaqDistributions);
   double get currentFeedStockKg => _currentFeedStockKg;
 
   // Calculated Metrics
@@ -26,11 +25,8 @@ class InventoryProvider extends ChangeNotifier {
   int get totalCommercialEggsSold => _commercialSales.fold(0, (sum, item) => sum + item.quantityEggs);
   double get totalCommercialRevenue => _commercialSales.fold(0.0, (sum, item) => sum + item.totalAmount);
 
-  int get totalInfaqEggsDistributed => _infaqDistributions.fold(0, (sum, item) => sum + item.quantityEggs);
-  int get infaqBeneficiariesCount => _infaqDistributions.length;
-
   int get currentEggInventoryBalance {
-    return totalGoodEggs - (totalCommercialEggsSold + totalInfaqEggsDistributed);
+    return totalGoodEggs - totalCommercialEggsSold;
   }
 
   // Feed Depletion Forecast
@@ -69,14 +65,6 @@ class InventoryProvider extends ChangeNotifier {
       }
     });
 
-    _firebaseService.streamCharityInfaq().listen((data) {
-      if (data.isNotEmpty) {
-        _infaqDistributions.clear();
-        _infaqDistributions.addAll(data);
-        notifyListeners();
-      }
-    });
-
     _firebaseService.streamFeedStock('coop_alpha').listen((stock) {
       if (stock != null) {
         _currentFeedStockKg = stock;
@@ -106,6 +94,7 @@ class InventoryProvider extends ChangeNotifier {
     }
 
     // Commercial sales
+    final fmt = DateFormat('dd MMM yyyy');
     _commercialSales.addAll([
       CommercialSale(
         id: 'sale_01',
@@ -117,6 +106,7 @@ class InventoryProvider extends ChangeNotifier {
         paymentStatus: 'PAID',
         invoiceNo: 'INV-2026-088',
         recordedBy: 'Ustaz Azman',
+        period: '${fmt.format(now.subtract(const Duration(days: 7)))} - ${fmt.format(now.subtract(const Duration(days: 4)))}',
       ),
       CommercialSale(
         id: 'sale_02',
@@ -128,40 +118,7 @@ class InventoryProvider extends ChangeNotifier {
         paymentStatus: 'PAID',
         invoiceNo: 'INV-2026-092',
         recordedBy: 'Ustaz Azman',
-      ),
-    ]);
-
-    // Charity / Infaq Distributions
-    _infaqDistributions.addAll([
-      CharityInfaqDistribution(
-        id: 'infaq_01',
-        date: now.subtract(const Duration(days: 5)),
-        beneficiaryName: 'Rumah Kasih Anak Yatim & Asnaf',
-        beneficiaryCategory: 'Orphanage',
-        quantityEggs: 300,
-        status: 'DELIVERED',
-        verifiedBy: 'Ustaz Azman',
-        notes: 'Delivered for weekly protein sustenance meal program.',
-      ),
-      CharityInfaqDistribution(
-        id: 'infaq_02',
-        date: now.subtract(const Duration(days: 2)),
-        beneficiaryName: 'Pusat Jagaan Warga Emas Nurul Iman',
-        beneficiaryCategory: 'Elderly Care',
-        quantityEggs: 240,
-        status: 'DELIVERED',
-        verifiedBy: 'Ustaz Azman',
-        notes: 'Direct donation from NGO coop harvest.',
-      ),
-      CharityInfaqDistribution(
-        id: 'infaq_03',
-        date: now.subtract(const Duration(days: 1)),
-        beneficiaryName: 'B40 Kitchen Food Basket Project',
-        beneficiaryCategory: 'B40 Community',
-        quantityEggs: 200,
-        status: 'DELIVERED',
-        verifiedBy: 'Pak Raden',
-        notes: 'Distributed to 20 needy households in Kampung Melayu.',
+        period: '${fmt.format(now.subtract(const Duration(days: 3)))} - ${fmt.format(now)}',
       ),
     ]);
   }
@@ -170,12 +127,13 @@ class InventoryProvider extends ChangeNotifier {
     required int goodEggs,
     required int damagedEggs,
     required String loggedBy,
+    DateTime? date,
     String? notes,
   }) async {
     final entry = EggCollection(
       id: 'egg_col_${DateTime.now().millisecondsSinceEpoch}',
       coopId: 'coop_alpha',
-      date: DateTime.now(),
+      date: date ?? DateTime.now(),
       totalEggs: goodEggs + damagedEggs,
       goodEggs: goodEggs,
       damagedEggs: damagedEggs,
@@ -184,6 +142,7 @@ class InventoryProvider extends ChangeNotifier {
     );
 
     _eggCollections.insert(0, entry);
+    _eggCollections.sort((a, b) => b.date.compareTo(a.date));
     await _firebaseService.addEggCollection(entry);
     notifyListeners();
   }
@@ -194,44 +153,25 @@ class InventoryProvider extends ChangeNotifier {
     required double unitPrice,
     required String recordedBy,
     String? invoiceNo,
+    String? period,
   }) async {
+    final now = DateTime.now();
     final entry = CommercialSale(
-      id: 'sale_${DateTime.now().millisecondsSinceEpoch}',
-      date: DateTime.now(),
+      id: 'sale_${now.millisecondsSinceEpoch}',
+      date: now,
       buyerName: buyerName,
       quantityEggs: quantityEggs,
       unitPrice: unitPrice,
       totalAmount: quantityEggs * unitPrice,
       paymentStatus: 'PAID',
-      invoiceNo: invoiceNo ?? 'INV-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+      invoiceNo: invoiceNo ?? 'INV-${now.millisecondsSinceEpoch.toString().substring(7)}',
       recordedBy: recordedBy,
+      period: period,
     );
 
     _commercialSales.insert(0, entry);
+    _commercialSales.sort((a, b) => b.date.compareTo(a.date));
     await _firebaseService.addCommercialSale(entry);
-    notifyListeners();
-  }
-
-  Future<void> recordInfaqDistribution({
-    required String beneficiaryName,
-    required String beneficiaryCategory,
-    required int quantityEggs,
-    required String verifiedBy,
-    String? notes,
-  }) async {
-    final entry = CharityInfaqDistribution(
-      id: 'infaq_${DateTime.now().millisecondsSinceEpoch}',
-      date: DateTime.now(),
-      beneficiaryName: beneficiaryName,
-      beneficiaryCategory: beneficiaryCategory,
-      quantityEggs: quantityEggs,
-      status: 'DELIVERED',
-      verifiedBy: verifiedBy,
-      notes: notes,
-    );
-
-    _infaqDistributions.insert(0, entry);
-    await _firebaseService.addCharityInfaq(entry);
     notifyListeners();
   }
 

@@ -7,10 +7,29 @@ import '../../services/notification_service.dart';
 import '../../theme/app_theme.dart';
 import '../widgets/app_logo.dart';
 import 'dashboard/dashboard_screen.dart';
+import 'monitoring/monitoring_screen.dart';
 import 'inventory/inventory_screen.dart';
+import 'reports/generate_report_screen.dart';
 import 'alerts/alerts_screen.dart';
 import 'staff/staff_management_screen.dart';
+import 'config/configuration_screen.dart';
 import 'camera/live_video_screen.dart';
+
+class _NavItem {
+  final String label;
+  final IconData icon;
+  final IconData selectedIcon;
+  final Widget screen;
+  final int badgeCount;
+
+  const _NavItem({
+    required this.label,
+    required this.icon,
+    required this.selectedIcon,
+    required this.screen,
+    this.badgeCount = 0,
+  });
+}
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -90,15 +109,56 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       builder: (context, constraints) {
         final isDesktop = constraints.maxWidth >= 850;
 
-        // Screens list adapts based on Role (Dual-Ledger is fully responsive across mobile and desktop)
-        final screens = [
-          const DashboardScreen(),
-          if (isManager) const StaffManagementScreen(),
-          const InventoryScreen(),
-          const AlertsScreen(),
+        final navItems = <_NavItem>[
+          const _NavItem(
+            label: 'Coop',
+            icon: Icons.home_outlined,
+            selectedIcon: Icons.home_rounded,
+            screen: DashboardScreen(),
+          ),
+          const _NavItem(
+            label: 'Monitor',
+            icon: Icons.monitor_heart_outlined,
+            selectedIcon: Icons.monitor_heart_rounded,
+            screen: MonitoringScreen(),
+          ),
+          const _NavItem(
+            label: 'Inventory',
+            icon: Icons.egg_outlined,
+            selectedIcon: Icons.egg_rounded,
+            screen: InventoryScreen(),
+          ),
+          if (isManager)
+            const _NavItem(
+              label: 'Report',
+              icon: Icons.picture_as_pdf_outlined,
+              selectedIcon: Icons.picture_as_pdf_rounded,
+              screen: GenerateReportScreen(),
+            ),
+          if (isManager)
+            const _NavItem(
+              label: 'Staff',
+              icon: Icons.people_outline_rounded,
+              selectedIcon: Icons.people_rounded,
+              screen: StaffManagementScreen(),
+            ),
+          if (isManager)
+            const _NavItem(
+              label: 'Config',
+              icon: Icons.tune_outlined,
+              selectedIcon: Icons.tune_rounded,
+              screen: ConfigurationScreen(),
+            ),
+          _NavItem(
+            label: 'Alerts',
+            icon: Icons.notifications_outlined,
+            selectedIcon: Icons.notifications_rounded,
+            screen: const AlertsScreen(),
+            badgeCount: unacknowledgedAlerts,
+          ),
         ];
 
-        final safeIndex = _currentIndex >= screens.length ? 0 : _currentIndex;
+        final safeIndex = _currentIndex >= navItems.length ? 0 : _currentIndex;
 
         return Scaffold(
           backgroundColor: AppTheme.darkBg,
@@ -113,7 +173,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             title: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Official Logo Badge
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
@@ -137,14 +196,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 if (isDesktop) ...[
                   const SizedBox(width: 10),
                   const Text(
-                    '• IoT Duck Coop & Charity Infaq System',
+                    '• IoT Duck Coop & Farm Management System',
                     style: TextStyle(fontSize: 11, color: AppTheme.darkTextMuted),
                   ),
                 ],
               ],
             ),
             actions: [
-              // User Role Badge (Fixed based on logged-in account, no switch)
               Container(
                 margin: const EdgeInsets.symmetric(vertical: 10),
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -173,8 +231,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   ],
                 ),
               ),
-
-              // Dedicated Live Camera Feed Shortcut (Desktop only; mobile uses embedded stream on dashboard)
               if (isDesktop)
                 IconButton(
                   icon: const Icon(Icons.videocam_rounded, color: AppTheme.duckYellow, size: 21),
@@ -189,8 +245,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   },
                 ),
               const SizedBox(width: 4),
-
-              // Logout Button
               IconButton(
                 icon: const Icon(Icons.logout_rounded, color: AppTheme.darkTextMuted, size: 19),
                 tooltip: 'Logout',
@@ -231,97 +285,90 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         _currentIndex = index;
                       });
                     },
-                    destinations: [
-                      const NavigationRailDestination(
-                        icon: Icon(Icons.home_outlined),
-                        selectedIcon: Icon(Icons.home_rounded, color: AppTheme.duckYellow),
-                        label: Text('Coop'),
-                      ),
-                      if (isManager)
-                        const NavigationRailDestination(
-                          icon: Icon(Icons.people_outline_rounded),
-                          selectedIcon: Icon(Icons.people_rounded, color: AppTheme.duckYellow),
-                          label: Text('Staff'),
-                        ),
-                      const NavigationRailDestination(
-                        icon: Icon(Icons.egg_outlined),
-                        selectedIcon: Icon(Icons.egg_rounded, color: AppTheme.duckYellow),
-                        label: Text('Dual-Ledger'),
-                      ),
-                      NavigationRailDestination(
-                        icon: Badge(
-                          isLabelVisible: unacknowledgedAlerts > 0,
-                          label: Text('$unacknowledgedAlerts'),
-                          backgroundColor: AppTheme.dangerRose,
-                          child: const Icon(Icons.notifications_outlined),
-                        ),
-                        selectedIcon: Badge(
-                          isLabelVisible: unacknowledgedAlerts > 0,
-                          label: Text('$unacknowledgedAlerts'),
-                          backgroundColor: AppTheme.dangerRose,
-                          child: const Icon(Icons.notifications_rounded, color: AppTheme.duckYellow),
-                        ),
-                        label: const Text('Alerts'),
-                      ),
-                    ],
+                    destinations: navItems.map((item) {
+                      return NavigationRailDestination(
+                        icon: item.badgeCount > 0
+                            ? Badge(
+                                label: Text('${item.badgeCount}'),
+                                backgroundColor: AppTheme.dangerRose,
+                                child: Icon(item.icon),
+                              )
+                            : Icon(item.icon),
+                        selectedIcon: item.badgeCount > 0
+                            ? Badge(
+                                label: Text('${item.badgeCount}'),
+                                backgroundColor: AppTheme.dangerRose,
+                                child: Icon(item.selectedIcon, color: AppTheme.duckYellow),
+                              )
+                            : Icon(item.selectedIcon, color: AppTheme.duckYellow),
+                        label: Text(item.label),
+                      );
+                    }).toList(),
                   ),
                 ),
               Expanded(
-                child: screens[safeIndex],
+                child: navItems[safeIndex].screen,
               ),
             ],
           ),
           bottomNavigationBar: isDesktop
               ? null
               : Container(
+                  height: 64,
                   decoration: const BoxDecoration(
                     color: Color(0xFF141A27),
                     border: Border(top: BorderSide(color: Color(0xFF26334D))),
                   ),
-                  child: NavigationBar(
-                    selectedIndex: safeIndex,
-                    backgroundColor: Colors.transparent,
-                    indicatorColor: AppTheme.duckYellow.withValues(alpha: 0.25),
-                    height: 64,
-                    labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
-                    onDestinationSelected: (index) {
-                      setState(() {
-                        _currentIndex = index;
-                      });
-                    },
-                    destinations: [
-                      const NavigationDestination(
-                        icon: Icon(Icons.home_outlined, size: 20),
-                        selectedIcon: Icon(Icons.home_rounded, color: AppTheme.duckYellow, size: 22),
-                        label: 'Coop',
-                      ),
-                      if (isManager)
-                        const NavigationDestination(
-                          icon: Icon(Icons.people_outline_rounded, size: 20),
-                          selectedIcon: Icon(Icons.people_rounded, color: AppTheme.duckYellow, size: 22),
-                          label: 'Staff',
+                  child: Row(
+                    children: List.generate(navItems.length, (index) {
+                      final item = navItems[index];
+                      final isSelected = index == safeIndex;
+                      return Expanded(
+                        child: InkWell(
+                          onTap: () => setState(() => _currentIndex = index),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? AppTheme.duckYellow.withValues(alpha: 0.22)
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: item.badgeCount > 0
+                                    ? Badge(
+                                        label: Text('${item.badgeCount}', style: const TextStyle(fontSize: 9)),
+                                        backgroundColor: AppTheme.dangerRose,
+                                        child: Icon(
+                                          isSelected ? item.selectedIcon : item.icon,
+                                          size: 20,
+                                          color: isSelected ? AppTheme.duckYellow : AppTheme.darkTextMuted,
+                                        ),
+                                      )
+                                    : Icon(
+                                        isSelected ? item.selectedIcon : item.icon,
+                                        size: 20,
+                                        color: isSelected ? AppTheme.duckYellow : AppTheme.darkTextMuted,
+                                      ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                item.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
+                                  color: isSelected ? AppTheme.duckYellow : AppTheme.darkTextMuted,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      const NavigationDestination(
-                        icon: Icon(Icons.egg_outlined, size: 20),
-                        selectedIcon: Icon(Icons.egg_rounded, color: AppTheme.duckYellow, size: 22),
-                        label: 'Dual-Ledger',
-                      ),
-                      NavigationDestination(
-                        icon: Badge(
-                          isLabelVisible: unacknowledgedAlerts > 0,
-                          label: Text('$unacknowledgedAlerts'),
-                          backgroundColor: AppTheme.dangerRose,
-                          child: const Icon(Icons.notifications_outlined, size: 20),
-                        ),
-                        selectedIcon: Badge(
-                          isLabelVisible: unacknowledgedAlerts > 0,
-                          label: Text('$unacknowledgedAlerts'),
-                          backgroundColor: AppTheme.dangerRose,
-                          child: const Icon(Icons.notifications_rounded, color: AppTheme.duckYellow, size: 22),
-                        ),
-                        label: 'Alerts',
-                      ),
-                    ],
+                      );
+                    }),
                   ),
                 ),
         );

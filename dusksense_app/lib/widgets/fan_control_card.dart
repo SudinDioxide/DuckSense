@@ -81,7 +81,7 @@ class FanControlCard extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  isFanOn ? 'FAN RUNNING (${actuator.fanSpeed}%)' : 'FAN IDLE (0%)',
+                  isFanOn ? 'FAN ON' : 'FAN OFF',
                   style: TextStyle(
                     color: isFanOn ? AppTheme.primaryEmerald : AppTheme.darkTextMuted,
                     fontSize: 11,

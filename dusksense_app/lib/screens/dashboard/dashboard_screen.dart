@@ -214,7 +214,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             const SizedBox(height: 18),
 
             // Live Alert Banner if hazard present
-            if (telemetry.hasHazard)
+            if (coop.hasAnyHazardFor(telemetry))
               Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.all(12),
@@ -264,7 +264,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           Text(
                             telemetry.predatorDetected
                                 ? 'TinyML acoustic model detected predator vocalization (${(telemetry.predatorConfidence * 100).toStringAsFixed(0)}% match). Siren sounding!'
-                                : 'Ammonia (${telemetry.ammoniaPpm} PPM) or Temp (${telemetry.temperatureC}°C) exceeded limit. Fan running at 100%.',
+                                : 'Ammonia (${telemetry.ammoniaPpm} PPM) or Temp (${telemetry.temperatureC}°C) exceeded limit. Exhaust fan turned ON.',
                             style: const TextStyle(
                               color: Color(0xFFFECDD3),
                               fontSize: 11,
@@ -466,17 +466,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
 
-            // 4 Realtime Telemetry Metric Cards Grid with Micro-Trends
+            // 4 Realtime Telemetry Metric Cards Grid with Integrated Sparklines
             LayoutBuilder(
               builder: (context, constraints) {
                 final isWide = constraints.maxWidth > 700;
+                final isAmmoniaHazard = coop.isAmmoniaHazardFor(telemetry);
+                final isAmmoniaWarn = coop.isAmmoniaWarningFor(telemetry);
+                final isTempHazard = coop.isTempHazardFor(telemetry);
+                final isTempWarn = coop.isTempWarningFor(telemetry);
+
+                final ammoniaHistory = coop.telemetryHistory.map((e) => e.ammoniaPpm).toList();
+                final tempHistory = coop.telemetryHistory.map((e) => e.temperatureC).toList();
+                final humHistory = coop.telemetryHistory.map((e) => e.humidityRh).toList();
+                final predHistory = coop.telemetryHistory.map((e) => e.predatorConfidence * 100.0).toList();
+
                 return GridView.count(
                   crossAxisCount: isWide ? 4 : 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
-                  childAspectRatio: isWide ? 1.48 : 1.32,
+                  childAspectRatio: isWide ? 1.42 : 1.24,
                   children: [
                     SensorGaugeCard(
                       title: 'Ammonia (MQ-137)',
@@ -484,16 +494,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       unit: 'PPM',
                       icon: Icons.grain_rounded,
                       accentColor: AppTheme.accentAmber,
-                      statusText: telemetry.isAmmoniaHazard
+                      statusText: isAmmoniaHazard
                           ? 'HAZARD'
-                          : (telemetry.isAmmoniaWarning ? 'WARNING' : 'SAFE'),
-                      isHazard: telemetry.isAmmoniaHazard,
-                      isWarning: telemetry.isAmmoniaWarning,
-                      subtitle: 'Ideal: <20.0 PPM',
+                          : (isAmmoniaWarn ? 'WARNING' : 'SAFE'),
+                      isHazard: isAmmoniaHazard,
+                      isWarning: isAmmoniaWarn,
+                      subtitle: 'Ideal: <${coop.ammoniaWarnThreshold.toStringAsFixed(1)} PPM',
                       progress: ammoniaProgress,
-                      trendText: telemetry.isAmmoniaHazard ? 'Spike' : 'Steady',
-                      trendIcon: telemetry.isAmmoniaHazard ? Icons.trending_up_rounded : Icons.trending_flat_rounded,
-                      trendColor: telemetry.isAmmoniaHazard ? AppTheme.dangerRose : AppTheme.primaryEmerald,
+                      trendText: isAmmoniaHazard ? 'Spike' : 'Steady',
+                      trendIcon: isAmmoniaHazard ? Icons.trending_up_rounded : Icons.trending_flat_rounded,
+                      trendColor: isAmmoniaHazard ? AppTheme.dangerRose : AppTheme.primaryEmerald,
+                      historyValues: ammoniaHistory,
                     ),
                     SensorGaugeCard(
                       title: 'Temperature (DHT22)',
@@ -501,16 +512,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       unit: '°C',
                       icon: Icons.thermostat_rounded,
                       accentColor: AppTheme.dangerRose,
-                      statusText: telemetry.isTempHazard
+                      statusText: isTempHazard
                           ? 'CRITICAL'
-                          : (telemetry.isTempWarning ? 'WARM' : 'OPTIMAL'),
-                      isHazard: telemetry.isTempHazard,
-                      isWarning: telemetry.isTempWarning,
-                      subtitle: 'Ideal: 20 - 30 °C',
+                          : (isTempWarn ? 'WARM' : 'OPTIMAL'),
+                      isHazard: isTempHazard,
+                      isWarning: isTempWarn,
+                      subtitle: 'Ideal: 20 - ${coop.tempWarnThreshold.toStringAsFixed(0)} °C',
                       progress: tempProgress,
-                      trendText: telemetry.isTempHazard ? 'Rising' : 'Steady',
-                      trendIcon: telemetry.isTempHazard ? Icons.trending_up_rounded : Icons.trending_flat_rounded,
-                      trendColor: telemetry.isTempHazard ? AppTheme.dangerRose : AppTheme.primaryEmerald,
+                      trendText: isTempHazard ? 'Rising' : 'Steady',
+                      trendIcon: isTempHazard ? Icons.trending_up_rounded : Icons.trending_flat_rounded,
+                      trendColor: isTempHazard ? AppTheme.dangerRose : AppTheme.primaryEmerald,
+                      historyValues: tempHistory,
                     ),
                     SensorGaugeCard(
                       title: 'Humidity (DHT22)',
@@ -525,6 +537,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       trendText: telemetry.humidityRh > 80 ? 'High' : 'Optimal',
                       trendIcon: telemetry.humidityRh > 80 ? Icons.trending_up_rounded : Icons.check_circle_outline_rounded,
                       trendColor: telemetry.humidityRh > 80 ? AppTheme.accentAmber : AppTheme.infoSky,
+                      historyValues: humHistory,
                     ),
                     SensorGaugeCard(
                       title: 'Predator AI (INMP441)',
@@ -539,6 +552,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       trendText: telemetry.predatorDetected ? 'Alert' : 'Quiet',
                       trendIcon: telemetry.predatorDetected ? Icons.warning_rounded : Icons.verified_rounded,
                       trendColor: telemetry.predatorDetected ? AppTheme.dangerRose : AppTheme.primaryEmerald,
+                      historyValues: predHistory,
                     ),
                   ],
                 );
@@ -565,11 +579,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                             RealtimeLineChartWidget(
                               history: coop.telemetryHistory,
                               showAmmonia: true,
+                              warnThreshold: coop.ammoniaWarnThreshold,
+                              hazardThreshold: coop.ammoniaHazardThreshold,
                             ),
                             const SizedBox(height: 14),
                             RealtimeLineChartWidget(
                               history: coop.telemetryHistory,
                               showAmmonia: false,
+                              warnThreshold: coop.tempWarnThreshold,
+                              hazardThreshold: coop.tempHazardThreshold,
                             ),
                           ],
                         ),
@@ -589,11 +607,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       RealtimeLineChartWidget(
                         history: coop.telemetryHistory,
                         showAmmonia: true,
+                        warnThreshold: coop.ammoniaWarnThreshold,
+                        hazardThreshold: coop.ammoniaHazardThreshold,
                       ),
                       const SizedBox(height: 14),
                       RealtimeLineChartWidget(
                         history: coop.telemetryHistory,
                         showAmmonia: false,
+                        warnThreshold: coop.tempWarnThreshold,
+                        hazardThreshold: coop.tempHazardThreshold,
                       ),
                     ],
                   );

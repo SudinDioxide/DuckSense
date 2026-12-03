@@ -9,7 +9,7 @@
 ## 1. Project Overview & Tech Stack
 
 ### 1.1 Project Summary
-**DuskSense** is an enterprise-grade, end-to-end IoT, Edge AI (TinyML), and Dual-Ledger management system engineered for modern poultry farms and charitable duck coops. The system monitors the environmental welfare of a **450 Khaki Campbell duck flock** in **Coop Alpha** (North Field, Sector A), classifies predator acoustic threats locally at the edge with microsecond response times, and enforces a zero-leakage **Dual-Ledger** accounting system that balances commercial egg wholesale revenue against NGO charitable infaq distributions (SDG 2: Zero Hunger).
+**DuskSense** is an enterprise-grade, end-to-end IoT, Edge AI (TinyML), and Farm Inventory & Sales Management platform engineered for modern poultry farms. The system monitors the environmental welfare of a **Khaki Campbell duck flock** (baseline **450 ducks**, dynamically adjusted by mortality logs) in **Coop Alpha** (North Field, Sector A), classifies predator acoustic threats locally at the edge with microsecond response times, automates 5V exhaust fan ventilation via manager-configurable thresholds, and provides full egg harvest, commercial wholesale invoicing, feed silo forecasting, flock mortality tracking, and customizable PDF reporting.
 
 ### 1.2 Exact Naming Convention Across Codebase
 | Context | Exact Name / String Used | Location in Codebase |
@@ -31,15 +31,15 @@
 - **Key Flutter Dependencies** (`dusksense_app/pubspec.yaml`):
   - `firebase_core: ^4.15.0`: Core Firebase initialization across Web, Android, iOS, Windows.
   - `firebase_auth: ^6.7.0`: User authentication and session handling.
-  - `firebase_database: ^12.6.0`: Low-latency 5s environmental telemetry synchronization.
-  - `cloud_firestore: ^6.10.0`: Dual-Ledger relational inventory, user profiles, and audit storage.
+  - `firebase_database: ^12.6.0`: Low-latency 5s environmental telemetry & automation config synchronization.
+  - `cloud_firestore: ^6.10.0`: Relational inventory, commercial sales, mortality logs, user profiles, and audit storage.
   - `firebase_messaging: ^16.7.0`: High-priority FCM push alerts for acoustic and ammonia hazards.
-  - `fl_chart: ^1.2.0`: Real-time telemetry sparklines, 7-day harvest yield bar charts, allocation donut charts.
+  - `fl_chart: ^1.2.0`: Integrated card sparklines, harvest yield bar charts, and allocation donut charts.
   - `google_fonts: ^8.2.1`: Modern typography (Plus Jakarta Sans / Inter).
   - `intl: ^0.20.3`: Currency (`RM`), dates (`dd MMM yyyy, HH:mm`), and numerical formatting.
   - `web_socket_channel: ^3.0.3`: Low-latency binary MJPEG live video stream ingestion from ESP32-CAM.
   - `uuid: ^4.6.0`: Unique client-side transaction and audit log ID generation.
-  - `pdf: ^3.11.1` & `printing: ^5.13.2`: Programmatic PDF audit generation and direct thermal/network printing.
+  - `pdf: ^3.11.1` & `printing: ^5.13.2`: Programmatic PDF custom reports, single-sale official invoices, and printing.
   - `cupertino_icons: ^1.0.8`: iOS style UI icon fallback.
 
 #### Cloud Backend & Serverless Pipeline
@@ -58,7 +58,7 @@
 - **Node 1 (Main Brain)**: ESP32 WROOM-32 (Tensilica Xtensa Dual-Core 32-bit LX6 @ 240 MHz).
 - **Node 2 (Vision Streamer)**: AI-Thinker ESP32-CAM with OV2640 2MP Image Sensor & PSRAM.
 - **Sensors**: MQ-137 (Ammonia/$\text{NH}_3$), DHT22/AM2302 (Temperature & Relative Humidity), INMP441 (Digital I2S MEMS Omnidirectional Microphone).
-- **Actuators**: 5V Single-Channel Relay (Exhaust Fan), 5V Active Acoustic Siren/Buzzer.
+- **Actuators**: 5V Single-Channel Relay (Exhaust Fan ON/OFF), 5V Active Acoustic Siren/Buzzer.
 - **Edge AI Framework**: Edge Impulse TinyML C++ Inference Engine (16 kHz, 1-second buffer, DMA I2S slice).
 
 ---
@@ -67,14 +67,15 @@
 
 ### 2.1 Cloud Firestore Collections (Data Dictionaries)
 
-Cloud Firestore stores persistent business entities, user credentials, audit trails, and the Dual-Ledger records.
+Cloud Firestore stores persistent business entities, user credentials, harvest/sales ledgers, flock mortality logs, and audit trails.
 
 ```mermaid
 erDiagram
     USERS ||--o{ EGG_COLLECTIONS : "logs"
     USERS ||--o{ COMMERCIAL_SALES : "records"
-    USERS ||--o{ CHARITY_INFAQ : "verifies"
+    USERS ||--o{ DUCK_MORTALITY : "reports"
     COOP ||--o{ EGG_COLLECTIONS : "yields"
+    COOP ||--o{ DUCK_MORTALITY : "tracks"
     COOP ||--|| FEED_SILO : "monitored_by"
     COOP ||--o{ FEED_ANALYTICS : "forecasts"
     COOP ||--o{ SYSTEM_ALERTS : "triggers"
@@ -116,14 +117,13 @@ erDiagram
         string recorded_by
     }
 
-    CHARITY_INFAQ {
-        string infaq_id PK
+    DUCK_MORTALITY {
+        string record_id PK
+        string coop_id FK
         timestamp date
-        string beneficiary_name
-        string beneficiary_category
-        int quantity_eggs
-        string status
-        string verified_by
+        int count
+        string cause
+        string reported_by
         string notes
     }
 
@@ -176,7 +176,7 @@ erDiagram
 | `role` | `String` | Enum: `farm_manager` \| `caretaker` | Access control role (`"farm_manager"`). |
 | `assigned_coop_id` | `String` | Foreign Key | Target coop ID (`"coop_alpha"`). |
 | `phone` | `String` | Optional | Malaysian phone contact (`"+6012-3456789"`). |
-| `biodata` | `String` | Optional | Job description & authorizations (`"Farm Director at Nur Iman..."`). |
+| `biodata` | `String` | Optional | Job description & authorizations (`"Farm Director..."`). |
 | `staff_id` | `String` | Unique identifier | Institutional badge code (`"DS-MGR-01"`, `"DS-CR-02"`). |
 | `password` | `String` | Required | Initial or updated access credential (`"dusksense2026"`). |
 | `initial_password`| `String` | Optional | Fallback credential mirroring `password`. |
@@ -185,26 +185,26 @@ erDiagram
 
 #### Table 2.1.2: `egg_collections` Collection
 - **Path**: `/egg_collections/{docId}`
-- **Purpose**: Daily egg yield collection records from coop nesting boxes.
+- **Purpose**: Daily egg yield harvest records from coop nesting boxes (with user-selected harvest date).
 
 | Field Name | Firestore Type | Constraints | Description & Sample Value |
 | :--- | :--- | :--- | :--- |
 | `coop_id` | `String` | Foreign Key | Coop source (`"coop_alpha"`). |
-| `date` | `Timestamp` / ISO String | Indexed | Collection date and time (`"2026-10-13T07:30:00.000Z"`). |
+| `date` | `Timestamp` / ISO String | Indexed | Harvest date (`"2026-10-13T07:30:00.000Z"`). |
 | `total_eggs` | `Integer` | Computed: `good + damaged` | Total eggs harvested (`402`). |
-| `good_eggs` | `Integer` | Non-negative | Intact eggs suitable for sale/infaq (`394`). |
+| `good_eggs` | `Integer` | Non-negative | Intact eggs suitable for sale (`394`). |
 | `damaged_eggs` | `Integer` | Non-negative | Cracked, thin-shelled, or broken eggs (`8`). |
 | `logged_by` | `String` | Required | Collector name (`"Pak Raden (Caretaker)"`). |
-| `notes` | `String` | Nullable | Field notes (`"Morning collection. Infaq portion sorted."`). |
+| `notes` | `String` | Nullable | Field notes (`"Morning collection."`). |
 
 #### Table 2.1.3: `commercial_sales` Collection
 - **Path**: `/commercial_sales/{saleId}`
-- **Purpose**: Dual-Ledger commercial wholesale revenue and egg sales invoices.
+- **Purpose**: Commercial wholesale revenue, egg sales invoices, and printable invoice records.
 
 | Field Name | Firestore Type | Constraints | Description & Sample Value |
 | :--- | :--- | :--- | :--- |
 | `invoice_no` | `String` | Unique Business Key | Sequential invoice number (`"INV-2026-081"`). |
-| `date` | `Timestamp` / ISO String | Indexed | Transaction timestamp (`"2026-10-08T10:00:00.000Z"`). |
+| `date` | `Timestamp` / ISO String | Indexed | Sale date (`"2026-10-08T10:00:00.000Z"`). |
 | `buyer_name` | `String` | Required | Wholesale merchant or buyer (`"Pasar Raya Segar Al-Barakah"`). |
 | `quantity_eggs` | `Integer` | Positive non-zero | Volume sold (`1200`). |
 | `unit_price` | `Double` | Currency in RM | Price per unit (`0.45` = RM 0.45/egg). |
@@ -212,20 +212,20 @@ erDiagram
 | `payment_status` | `String` | Enum: `PAID` \| `PENDING` | Payment reconciliation status (`"PAID"`). |
 | `payment_method` | `String` | Optional | Settlement channel (`"Online Banking / FPX"`). |
 | `recorded_by` | `String` | Required (Manager) | Recording supervisor (`"Ustaz Azman"`). |
+| `period` | `String` | Nullable (Optional) | Optional legacy period string. |
 
-#### Table 2.1.4: `charity_infaq` Collection
-- **Path**: `/charity_infaq/{infaqId}`
-- **Purpose**: Dual-Ledger NGO charity distribution logs (SDG 2: Zero Hunger).
+#### Table 2.1.4: `duck_mortality` Collection
+- **Path**: `/duck_mortality/{recordId}`
+- **Purpose**: Tracks dead duck reports, suspected causes, and automatically reduces live flock count.
 
 | Field Name | Firestore Type | Constraints | Description & Sample Value |
 | :--- | :--- | :--- | :--- |
-| `date` | `Timestamp` / ISO String | Indexed | Distribution timestamp (`"2026-10-08T15:00:00.000Z"`). |
-| `beneficiary_name`| `String` | Required | Target organization (`"Rumah Kasih Anak Yatim & Asnaf"`). |
-| `beneficiary_category`| `String` | Categorized | Category (`"Orphanage"`, `"Elderly Care"`, `"B40 Community"`). |
-| `quantity_eggs` | `Integer` | Positive non-zero | Donated volume (`300`). |
-| `status` | `String` | Enum: `DELIVERED` \| `SCHEDULED` | Delivery fulfillment state (`"DELIVERED"`). |
-| `verified_by` | `String` | Required | Authorizing officer (`"Ustaz Azman"`). |
-| `notes` | `String` | Nullable | Justification (`"Weekly protein sustenance meal program."`). |
+| `coop_id` | `String` | Foreign Key | Target coop (`"coop_alpha"`). |
+| `date` | `Timestamp` / ISO String | Indexed | Date mortality was reported (`"2026-12-03T08:00:00.000Z"`). |
+| `count` | `Integer` | Positive non-zero | Number of dead ducks (`1`). |
+| `cause` | `String` | Required | Suspected cause (`"Heat Stress"`, `"Predator Attack"`, `"Disease / Respiratory"`, `"Natural / Unknown"`). |
+| `reported_by` | `String` | Required | Reporting staff member (`"Pak Raden"`). |
+| `notes` | `String` | Nullable | Additional observations (`"Found near water trough"`). |
 
 #### Table 2.1.5: `feed_silo` Collection
 - **Path**: `/feed_silo/{coopId}`
@@ -249,7 +249,7 @@ erDiagram
 | Field Name | Firestore Type | Constraints | Description & Sample Value |
 | :--- | :--- | :--- | :--- |
 | `coop_id` | `String` | Foreign Key | Target coop (`"coop_alpha"`). |
-| `flock_size` | `Integer` | Constant | Flock size (`450`). |
+| `flock_size` | `Integer` | Dynamic | Live flock size (`450`). |
 | `daily_consumption_kg` | `Double` | Computed: `size * intake` | Daily burn rate (`72.0` kg/day). |
 | `current_stock_kg`| `Double` | Snapshot | Silo stock snapshot (`320.0` kg). |
 | `days_remaining` | `Integer` | Computed: `stock / burn` | Days until silo is empty (`4` days). |
@@ -291,6 +291,13 @@ Path hierarchy in `https://ducksense-app-default-rtdb.asia-southeast1.firebaseda
     │   │   ├── firmware_version: "v1.2.0-esp32" [string]
     │   │   └── installed_date: "2026-01-15T08:00:00.000Z" [string]
     │   │
+    │   ├── config/
+    │   │   ├── ammonia_warn: 20.0 [double, Fan Auto-ON threshold PPM]
+    │   │   ├── ammonia_hazard: 25.0 [double, Critical Ammonia threshold PPM]
+    │   │   ├── temp_warn: 32.0 [double, Fan Auto-ON threshold °C]
+    │   │   ├── temp_hazard: 35.0 [double, Critical Temperature threshold °C]
+    │   │   └── updated_at: "2026-12-03T06:00:00.000Z" [string]
+    │   │
     │   ├── telemetry/
     │   │   ├── temperature_c: 29.8 [double]
     │   │   ├── humidity_rh: 65.2 [double]
@@ -303,14 +310,14 @@ Path hierarchy in `https://ducksense-app-default-rtdb.asia-southeast1.firebaseda
     │   │
     │   ├── actuators/
     │   │   ├── exhaust_fan: false [boolean]
-    │   │   ├── fan_speed: 0 [integer, 0 - 100]
+    │   │   ├── fan_speed: 0 [integer, 0 or 100]
     │   │   ├── siren: false [boolean]
     │   │   ├── manual_override: false [boolean]
     │   │   ├── mode: "AUTOMATIC_AI" [string: "AUTOMATIC_AI" | "MANUAL_OVERRIDE"]
     │   │   └── last_updated: "2026-10-13T12:50:00.000Z" [string]
     │   │
     │   ├── alerts/
-    │   │   └── latest/ (and historical alert keys: alert_alpha_init_01, etc.)
+    │   │   └── latest/ (and historical alert keys)
     │   │       ├── id: "alert_alpha_init_01" [string]
     │   │       ├── title: "System Online - Telemetry Initialized" [string]
     │   │       ├── message: "ESP32 Node 1 (Sensors) & Node 2 (Vision) connected." [string]
@@ -334,89 +341,17 @@ Path hierarchy in `https://ducksense-app-default-rtdb.asia-southeast1.firebaseda
 
 ### 2.3 Firebase Cloud Functions (`functions/src/index.ts`)
 
-The serverless backend contains two production functions:
-
-#### 1. `onAlertCreated`
-- **Trigger**: Realtime Database event `functions.database.ref("/coops/{coopId}/alerts/{alertId}").onCreate`
-- **Execution Flow**:
-  1. Inspects incoming `alertData.type`.
-  2. If `type == "PREDATOR_DETECTED"`, formats title as `"🚨 CRITICAL: Predator Audio Anomaly Detected!"` with sound payload `"alarm_siren.mp3"`. Otherwise sets hazard title `"⚠️ Hazard Alert: {type} in Coop {coopId}"`.
-  3. Writes an immutable audit entry into Cloud Firestore collection `system_alerts` with server timestamp.
-  4. Dispatches an FCM multicast push notification to topic `coop_{coopId}_alerts` (received by mobile devices and web browsers subscribed to the topic).
-
-#### 2. `calculateFeedDepletion`
-- **Trigger**: Pub/Sub Cloud Scheduler cron job `functions.pubsub.schedule("every 24 hours").onRun`
-- **Mathematical Model**:
-  $$\text{Daily Burn (kg)} = \text{Flock Size (450)} \times \text{Daily Intake per Duck (0.160 kg)} = 72.0\text{ kg/day}$$
-  $$\text{Days Remaining} = \left\lfloor \frac{\text{Current Stock (kg)}}{\text{Daily Burn (kg/day)}} \right\rfloor$$
-- **Execution Flow**:
-  1. Reads `/feed_silo/coop_alpha` from Firestore.
-  2. Decrements daily consumption ($72.0\text{ kg}$) from current stock.
-  3. Calculates `days_remaining` and calculates `estimated_depletion_date`.
-  4. Records snapshot entry into Firestore collection `feed_analytics`.
-  5. Updates `/feed_silo/coop_alpha` current stock in place.
-  6. If `days_remaining <= 3`, automatically sends an urgent low-feed FCM push notification (`"⚠️ Low Feed Alert: Restock Needed"`).
+1. **`onAlertCreated`** (`functions.database.ref("/coops/{coopId}/alerts/{alertId}").onCreate`):
+   - Formats predator vs. hazard titles, stores an immutable audit entry in Firestore `system_alerts`, and dispatches an FCM push notification to topic `coop_{coopId}_alerts`.
+2. **`calculateFeedDepletion`** (`functions.pubsub.schedule("every 24 hours").onRun`):
+   - Computes daily flock consumption ($450 \times 0.160 = 72.0\text{ kg/day}$), updates `/feed_silo/coop_alpha`, writes to `feed_analytics`, and dispatches a low-feed FCM warning when `days_remaining <= 3`.
 
 ---
 
 ### 2.4 Security Rules & Role-Based Access Control (RBAC)
 
-#### Cloud Firestore Security Rules (`firestore.rules`)
-Production RBAC rules define granular permission tiers:
-```javascript
-// Function definitions
-function isAuthenticated() {
-  return request.auth != null;
-}
-function getUserRole() {
-  return request.auth.token.role != null ? request.auth.token.role : 
-    get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
-}
-function isFarmManager() {
-  return isAuthenticated() && getUserRole() == 'farm_manager';
-}
-function isCaretaker() {
-  return isAuthenticated() && (getUserRole() == 'caretaker' || getUserRole() == 'farm_manager');
-}
-
-// Collection access Matrix:
-// /users/{userId}           -> Read: isAuthenticated() | Create/Delete: isFarmManager() | Update: isFarmManager() || auth.uid == userId
-// /egg_collections/{docId}  -> Read: isAuthenticated() | Create/Update: isCaretaker()   | Delete: isFarmManager()
-// /commercial_sales/{saleId}-> Read: isAuthenticated() | Write (Create/Update/Delete): isFarmManager()
-// /charity_infaq/{infaqId}  -> Read: isAuthenticated() | Create: isCaretaker()          | Update/Delete: isFarmManager()
-```
-
-#### Realtime Database Security Rules (`database.rules.json`)
-Enforces schema validation and value boundaries on sensor telemetry and actuator states:
-```json
-{
-  "rules": {
-    ".read": "auth != null",
-    "coops": {
-      "$coopId": {
-        "telemetry": {
-          ".read": "auth != null",
-          ".write": "auth != null",
-          "ammonia_ppm": { ".validate": "newData.isNumber() && newData.val() >= 0" },
-          "temperature_c": { ".validate": "newData.isNumber()" },
-          "humidity_rh": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
-          "timestamp": { ".validate": "newData.isNumber() || newData.isString()" }
-        },
-        "actuators": {
-          ".read": "auth != null",
-          ".write": "auth != null",
-          "exhaust_fan": { ".validate": "newData.isBoolean()" },
-          "siren": { ".validate": "newData.isBoolean()" },
-          "manual_override": { ".validate": "newData.isBoolean()" },
-          "fan_speed": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" }
-        },
-        "alerts": { ".read": "auth != null", ".write": "auth != null" },
-        "video_stream": { ".read": "auth != null", ".write": "auth != null" }
-      }
-    }
-  }
-}
-```
+- **Firestore Security Rules (`firestore.rules`)**: Currently configured in open testing mode (`allow read, write: if true;`), with production RBAC rules commented out for `users`, `egg_collections`, `commercial_sales`, and `charity_infaq`.
+- **Realtime Database Security Rules (`database.rules.json`)**: Requires `auth != null` and validates numeric ranges for `ammonia_ppm` ($\ge 0$), `humidity_rh` ($0-100$), `fan_speed` ($0-100$), and boolean types for `exhaust_fan`, `siren`, `manual_override`.
 
 ---
 
@@ -432,8 +367,11 @@ classDiagram
     %% View Tier
     class LoginScreen
     class DashboardScreen
+    class MonitoringScreen
     class InventoryScreen
+    class GenerateReportScreen
     class StaffManagementScreen
+    class ConfigurationScreen
     class AlertsScreen
     class LiveVideoScreen
 
@@ -462,14 +400,22 @@ classDiagram
         -ActuatorState _currentActuator
         -List~TelemetryData~ _telemetryHistory
         -List~SystemAlert~ _alerts
+        -double _ammoniaWarnThreshold
+        -double _ammoniaHazardThreshold
+        -double _tempWarnThreshold
+        -double _tempHazardThreshold
         +currentTelemetry TelemetryData
         +currentActuator ActuatorState
         +telemetryHistory List~TelemetryData~
         +alerts List~SystemAlert~
-        +flockSize int
-        +ambientRiskScore double
+        +ammoniaWarnThreshold double
+        +ammoniaHazardThreshold double
+        +tempWarnThreshold double
+        +tempHazardThreshold double
         +toggleManualOverride(bool overrideActive) Future~void~
         +setExhaustFanManual(bool isOn, int speed) Future~void~
+        +updateAutomationThresholds(...) Future~void~
+        +resetDefaultThresholds() Future~void~
         +triggerTestHazard() void
         +triggerTestPredator() void
         +resetSimulation() void
@@ -479,22 +425,25 @@ classDiagram
     class InventoryProvider {
         -List~EggCollection~ _eggCollections
         -List~CommercialSale~ _commercialSales
-        -List~CharityInfaqDistribution~ _infaqDistributions
+        -List~DuckMortalityRecord~ _mortalityRecords
+        -int _initialFlockCount
         -double _currentFeedStockKg
+        -DateTime _lastFeedRestockDate
+        +currentDuckCount int
+        +totalDeadDucks int
         +totalEggsCollected int
         +totalGoodEggs int
         +totalDamagedEggs int
         +totalCommercialEggsSold int
         +totalCommercialRevenue double
-        +totalInfaqEggsDistributed int
-        +infaqBeneficiariesCount int
         +currentEggInventoryBalance int
         +daysFeedRemaining int
         +estimatedFeedDepletionDate DateTime
-        +logDailyCollection(...) Future~void~
-        +recordCommercialSale(...) Future~void~
-        +recordInfaqDistribution(...) Future~void~
-        +restockFeed(double addedKg) void
+        +logDailyCollection(..., DateTime date) Future~void~
+        +recordCommercialSale(..., DateTime date) Future~void~
+        +restockFeed(double addedKg, DateTime restockDate) void
+        +reportDeadDuck(...) Future~void~
+        +setInitialFlockCount(int newCount) void
     }
 
     %% Service Tier
@@ -504,16 +453,18 @@ classDiagram
         +initialize() Future~void~
         +streamTelemetry(String coopId) Stream~TelemetryData~
         +streamActuatorState(String coopId) Stream~ActuatorState~
+        +streamConfig(String coopId) Stream~Map~
+        +updateConfig(String coopId, Map config) Future~void~
         +setFanOverride(...) Future~void~
         +streamAlerts(String coopId) Stream~List~SystemAlert~~
         +streamEggCollections(String coopId) Stream~List~EggCollection~~
         +streamCommercialSales() Stream~List~CommercialSale~~
-        +streamCharityInfaq() Stream~List~CharityInfaqDistribution~~
+        +streamMortalityRecords(String coopId) Stream~List~DuckMortalityRecord~~
         +streamFeedStock(String coopId) Stream~double~
         +streamUsers() Stream~List~AppUser~~
         +addEggCollection(EggCollection col) Future~void~
         +addCommercialSale(CommercialSale sale) Future~void~
-        +addCharityInfaq(CharityInfaqDistribution infaq) Future~void~
+        +addMortalityRecord(DuckMortalityRecord rec) Future~void~
         +saveUserProfile(AppUser user) Future~void~
         +deleteUser(String uid) Future~void~
     }
@@ -529,107 +480,18 @@ classDiagram
 
     class PdfReportService {
         <<Utility>>
-        +generateAndPrintAuditReport(InventoryProvider inv, String generatedBy) Future~void~
+        +generateAndPrintInvoice(CommercialSale sale)$ Future~void~
+        +generateAndPrintAuditReport(InventoryProvider inv, ...)$ Future~void~
     }
 
     %% Model Tier
-    class AppUser {
-        +String uid
-        +String email
-        +String displayName
-        +UserRole role
-        +String assignedCoopId
-        +String phone
-        +String biodata
-        +String staffId
-        +String password
-        +DateTime createdAt
-        +isManager bool
-        +isCaretaker bool
-        +fromMap(Map map, String uid)$ AppUser
-        +toMap() Map
-    }
-
-    class TelemetryData {
-        +double temperatureC
-        +double humidityRh
-        +double ammoniaPpm
-        +DateTime timestamp
-        +double predatorConfidence
-        +bool predatorDetected
-        +String sensorStatus
-        +int uptimeSec
-        +isAmmoniaHazard bool
-        +isTempHazard bool
-        +overallStatus String
-        +fromMap(Map map)$ TelemetryData
-        +toMap() Map
-    }
-
-    class ActuatorState {
-        +bool exhaustFan
-        +int fanSpeed
-        +bool siren
-        +bool manualOverride
-        +String mode
-        +DateTime lastUpdated
-        +fromMap(Map map)$ ActuatorState
-        +toMap() Map
-    }
-
-    class SystemAlert {
-        +String id
-        +String coopId
-        +AlertType type
-        +AlertSeverity severity
-        +String title
-        +String message
-        +DateTime timestamp
-        +bool acknowledged
-        +String acknowledgedBy
-        +fromMap(Map map, String id)$ SystemAlert
-        +toMap() Map
-    }
-
-    class EggCollection {
-        +String id
-        +String coopId
-        +DateTime date
-        +int totalEggs
-        +int goodEggs
-        +int damagedEggs
-        +String loggedBy
-        +String notes
-        +fromMap(Map map, String id)$ EggCollection
-        +toMap() Map
-    }
-
-    class CommercialSale {
-        +String id
-        +DateTime date
-        +String buyerName
-        +int quantityEggs
-        +double unitPrice
-        +double totalAmount
-        +String paymentStatus
-        +String invoiceNo
-        +String recordedBy
-        +fromMap(Map map, String id)$ CommercialSale
-        +toMap() Map
-    }
-
-    class CharityInfaqDistribution {
-        +String id
-        +DateTime date
-        +String beneficiaryName
-        +String beneficiaryCategory
-        +int quantityEggs
-        +String status
-        +String verifiedBy
-        +String notes
-        +fromMap(Map map, String id)$ CharityInfaqDistribution
-        +toMap() Map
-    }
+    class AppUser
+    class TelemetryData
+    class ActuatorState
+    class SystemAlert
+    class EggCollection
+    class CommercialSale
+    class DuckMortalityRecord
 
     %% Connections
     AuthProvider --> FirebaseService
@@ -642,119 +504,47 @@ classDiagram
     InventoryProvider --> FirebaseService
     InventoryProvider --> EggCollection
     InventoryProvider --> CommercialSale
-    InventoryProvider --> CharityInfaqDistribution
+    InventoryProvider --> DuckMortalityRecord
     InventoryScreen ..> PdfReportService
+    GenerateReportScreen ..> PdfReportService
+    MonitoringScreen --> LiveVideoScreen
     
     LoginScreen ..> AuthProvider
     DashboardScreen ..> CoopProvider
+    DashboardScreen ..> InventoryProvider
     InventoryScreen ..> InventoryProvider
+    GenerateReportScreen ..> InventoryProvider
+    GenerateReportScreen ..> CoopProvider
+    ConfigurationScreen ..> CoopProvider
     StaffManagementScreen ..> AuthProvider
     AlertsScreen ..> CoopProvider
 ```
 
 ### 3.2 Exact Model Specifications
 
-#### 1. `AppUser` (`dusksense_app/lib/models/user_model.dart`)
-- **Enum**: `enum UserRole { farmManager, caretaker }`
-- **Fields**:
-  - `final String uid;`
-  - `final String email;`
-  - `final String displayName;`
-  - `final UserRole role;`
-  - `final String? assignedCoopId;`
-  - `final String? photoUrl;`
-  - `final String? phone;`
-  - `final String? biodata;`
-  - `final String? staffId;`
-  - `final String? password;`
-  - `final DateTime? createdAt;`
-- **Getters**:
-  - `bool get isManager => role == UserRole.farmManager;`
-  - `bool get isCaretaker => role == UserRole.caretaker;`
-  - `String get roleDisplayName => isManager ? 'Farm Manager' : 'Caretaker';`
-  - `String? get initialPassword => password;`
-- **Factory & Methods**:
-  - `factory AppUser.fromMap(Map<String, dynamic> map, String uid)`
-  - `Map<String, dynamic> toMap()`
-  - `AppUser copyWith({...})`
+1. **`AppUser`** (`dusksense_app/lib/models/user_model.dart`):
+   - Enum: `UserRole { farmManager, caretaker }`
+   - Fields: `uid`, `email`, `displayName`, `role`, `assignedCoopId`, `photoUrl`, `phone`, `biodata`, `staffId`, `password`, `createdAt`.
+   - Methods: `fromMap()`, `toMap()`, `copyWith()`, `isManager`, `isCaretaker`, `roleDisplayName`.
 
-#### 2. `TelemetryData` & `ActuatorState` (`dusksense_app/lib/models/telemetry_model.dart`)
-- **TelemetryData Fields**:
-  - `final double temperatureC;`
-  - `final double humidityRh;`
-  - `final double ammoniaPpm;`
-  - `final DateTime timestamp;`
-  - `final double predatorConfidence;` (default `0.0`)
-  - `final bool predatorDetected;` (default `false`)
-  - `final String sensorStatus;` (default `'HEALTHY'`)
-  - `final int uptimeSec;` (default `0`)
-- **TelemetryData Getters**:
-  - `bool get isAmmoniaHazard => ammoniaPpm >= 25.0;`
-  - `bool get isAmmoniaWarning => ammoniaPpm >= 20.0 && ammoniaPpm < 25.0;`
-  - `bool get isTempHazard => temperatureC >= 35.0;`
-  - `bool get isTempWarning => temperatureC >= 32.0 && temperatureC < 35.0;`
-  - `bool get hasHazard => isAmmoniaHazard || isTempHazard || predatorDetected;`
-  - `bool get hasWarning => isAmmoniaWarning || isTempWarning;`
-  - `String get overallStatus => hasHazard ? 'CRITICAL' : (hasWarning ? 'WARNING' : 'OPTIMAL');`
-- **ActuatorState Fields**:
-  - `final bool exhaustFan;`
-  - `final int fanSpeed;` (0 to 100)
-  - `final bool siren;`
-  - `final bool manualOverride;`
-  - `final String mode;` (`'AUTOMATIC_AI'` | `'MANUAL_OVERRIDE'`)
-  - `final DateTime lastUpdated;`
+2. **`TelemetryData` & `ActuatorState`** (`dusksense_app/lib/models/telemetry_model.dart`):
+   - `TelemetryData`: `temperatureC`, `humidityRh`, `ammoniaPpm`, `timestamp`, `predatorConfidence`, `predatorDetected`, `sensorStatus`, `uptimeSec`.
+   - `ActuatorState`: `exhaustFan`, `fanSpeed`, `siren`, `manualOverride`, `mode`, `lastUpdated`.
 
-#### 3. `SystemAlert` (`dusksense_app/lib/models/alert_model.dart`)
-- **Enums**:
-  - `enum AlertSeverity { info, warning, critical }`
-  - `enum AlertType { predatorAcoustic, ammoniaHazard, temperatureHazard, fanFailure, feedDepletion }`
-- **Fields**:
-  - `final String id;`
-  - `final String coopId;`
-  - `final AlertType type;`
-  - `final AlertSeverity severity;`
-  - `final String title;`
-  - `final String message;`
-  - `final DateTime timestamp;`
-  - `final bool acknowledged;` (default `false`)
-  - `final String? acknowledgedBy;`
+3. **`SystemAlert`** (`dusksense_app/lib/models/alert_model.dart`):
+   - Enums: `AlertSeverity { info, warning, critical }`, `AlertType { predatorAcoustic, ammoniaHazard, temperatureHazard, fanFailure, feedDepletion }`.
+   - Fields: `id`, `coopId`, `type`, `severity`, `title`, `message`, `timestamp`, `acknowledged`, `acknowledgedBy`.
 
-#### 4. Dual-Ledger Inventory Models (`dusksense_app/lib/models/inventory_model.dart`)
-- **`EggCollection` Fields**:
-  - `final String id;`
-  - `final String coopId;`
-  - `final DateTime date;`
-  - `final int totalEggs;`
-  - `final int goodEggs;`
-  - `final int damagedEggs;`
-  - `final String loggedBy;`
-  - `final String? notes;`
-- **`CommercialSale` Fields**:
-  - `final String id;`
-  - `final DateTime date;`
-  - `final String buyerName;`
-  - `final int quantityEggs;`
-  - `final double unitPrice;`
-  - `final double totalAmount;`
-  - `final String paymentStatus;` (`'PAID'`, `'PENDING'`)
-  - `final String invoiceNo;`
-  - `final String recordedBy;`
-- **`CharityInfaqDistribution` Fields**:
-  - `final String id;`
-  - `final DateTime date;`
-  - `final String beneficiaryName;`
-  - `final String beneficiaryCategory;` (`'Orphanage'`, `'Elderly Care'`, `'B40 Community'`)
-  - `final int quantityEggs;`
-  - `final String status;` (`'DELIVERED'`, `'SCHEDULED'`)
-  - `final String verifiedBy;`
-  - `final String? notes;`
+4. **Inventory & Flock Models** (`dusksense_app/lib/models/inventory_model.dart`):
+   - `EggCollection`: `id`, `coopId`, `date`, `totalEggs`, `goodEggs`, `damagedEggs`, `loggedBy`, `notes`.
+   - `CommercialSale`: `id`, `date`, `buyerName`, `quantityEggs`, `unitPrice`, `totalAmount`, `paymentStatus`, `invoiceNo`, `recordedBy`, `period`.
+   - `DuckMortalityRecord`: `id`, `coopId`, `date`, `count`, `cause`, `reportedBy`, `notes`.
 
 ---
 
 ## 4. Platform Routing, RBAC & UI Screens (for Flowchart & Interface Design)
 
 ### 4.1 Platform-Adaptive Routing & Breakpoint Logic
-The navigation architecture adjusts dynamically based on device display width:
 
 ```mermaid
 flowchart TD
@@ -771,14 +561,14 @@ flowchart TD
     
     MAIN_NAV --> BREAKPOINT{Display Width >= 850px?}
     
-    BREAKPOINT -- Yes (Desktop / Web) --> DESK_LAYOUT[Desktop Scaffold: Left NavigationRail + Top Video Feed Shortcut]
-    BREAKPOINT -- No (Mobile Device) --> MOB_LAYOUT[Mobile Scaffold: Bottom NavigationBar 64px + In-Dashboard Video Stream]
+    BREAKPOINT -- Yes (Desktop / Web) --> DESK_LAYOUT[Desktop Scaffold: Left NavigationRail]
+    BREAKPOINT -- No (Mobile Device) --> MOB_LAYOUT[Mobile Scaffold: Custom 64px Bottom Navigation Row]
     
     DESK_LAYOUT --> ROLE_CHECK{User Role?}
     MOB_LAYOUT --> ROLE_CHECK
     
-    ROLE_CHECK -- Farm Manager --> MGR_TABS[4 Navigation Destinations: Coop, Staff, Dual-Ledger, Alerts]
-    ROLE_CHECK -- Caretaker --> CARE_TABS[3 Navigation Destinations: Coop, Dual-Ledger, Alerts]
+    ROLE_CHECK -- Farm Manager --> MGR_TABS[7 Tabs: Coop, Monitor, Inventory, Report, Staff, Config, Alerts]
+    ROLE_CHECK -- Caretaker --> CARE_TABS[4 Tabs: Coop, Monitor, Inventory, Alerts]
     
     MGR_TABS --> RENDER[Render Selected Screen Destination]
     CARE_TABS --> RENDER
@@ -788,97 +578,48 @@ flowchart TD
 
 | Feature / Action | Farm Manager (`farm_manager`) | Caretaker (`caretaker`) | Code Enforcement Location |
 | :--- | :---: | :---: | :--- |
-| **View Sensor Telemetry & Stream** | Permitted | Permitted | `DashboardScreen` |
-| **Manual Fan Relay Override** | Permitted | Permitted | `CoopProvider.toggleManualOverride` |
-| **Simulate Hazard / Predator Trigger** | Permitted | Permitted | `CoopProvider.triggerTestHazard` |
-| **Reset Simulation to Baseline** | Permitted | Permitted | `CoopProvider.resetSimulation` |
-| **Acknowledge System Alerts** | Permitted | Permitted | `CoopProvider.acknowledgeAlert` |
-| **Log Daily Egg Harvest Collections** | Permitted | Permitted | `InventoryProvider.logDailyCollection` |
-| **Distribute Charity Infaq to Beneficiaries** | Permitted | Permitted | `InventoryProvider.recordInfaqDistribution` |
-| **Record Commercial Egg Sale (Wholesale)** | **Permitted** | **Denied** | `inventory_screen.dart` (`if (isManager)`) |
-| **Restock Feed Silo** | **Permitted** | **Denied** | `inventory_screen.dart` (`if (isManager)`) |
-| **Export Official PDF Audit Report** | **Permitted** | **Denied** | `inventory_screen.dart` (`_exportPdfReport`) |
-| **Access Staff Directory Destination** | **Permitted** | **Denied** | `main_navigation_screen.dart` (`if (isManager)`) |
-| **Enroll New Staff Accounts** | **Permitted** | **Denied** | `AuthProvider.registerStaff` |
-| **Edit Employee Biodata & Passwords** | **Permitted** | **Denied** | `AuthProvider.updateStaffBiodata` |
-| **Delete Employee Records** | **Permitted** | **Denied** | `AuthProvider.deleteStaff` |
+| **View Sensor Telemetry & Sparklines (`Coop`)** | Permitted | Permitted | `DashboardScreen` |
+| **View Full-Screen Camera (`Monitor`)** | Permitted | Permitted | `MonitoringScreen` / `LiveVideoScreen` |
+| **Manual Fan Relay Override (`ON` / `OFF`)** | Permitted | Permitted | `CoopProvider.toggleManualOverride` |
+| **Simulate Hazard / Predator & Reset** | Permitted | Permitted | `CoopProvider` |
+| **Acknowledge System Alerts (`Alerts`)** | Permitted | Permitted | `CoopProvider.acknowledgeAlert` |
+| **Record Daily Harvest (with Date Picker)** | Permitted | Permitted | `InventoryProvider.logDailyCollection` |
+| **Report Dead Duck (with Date & Cause)** | Permitted | Permitted | `InventoryProvider.reportDeadDuck` |
+| **Set Initial Flock Count** | **Permitted** | **Denied** | `inventory_screen.dart` (`if (isManager)`) |
+| **Record Commercial Sale (with Sale Date)** | **Permitted** | **Denied** | `inventory_screen.dart` (`if (isManager)`) |
+| **Print Individual Sale Invoice PDF** | **Permitted** | **Denied** | `PdfReportService.generateAndPrintInvoice` |
+| **Restock Feed Silo (with Date Restocked)** | **Permitted** | **Denied** | `inventory_screen.dart` (`if (isManager)`) |
+| **Generate Custom Period Reports (`Report`)** | **Permitted** | **Denied** | `GenerateReportScreen` |
+| **Configure Fan Auto Thresholds (`Config`)** | **Permitted** | **Denied** | `ConfigurationScreen` |
+| **Manage Staff Directory (`Staff`)** | **Permitted** | **Denied** | `StaffManagementScreen` |
 
 ---
 
 ### 4.3 Detailed Screen Analysis & Interface Specifications
 
-#### 1. Login Screen (`dusksense_app/lib/screens/auth/login_screen.dart`)
-- **Layout**: Centered responsive dark container (`max-width: 440px`) with high-contrast glassmorphism borders.
-- **Components**:
-  - DuckSense logo image with glowing yellow shadow.
-  - Email input field (`manager@dusksense.org`, `caretaker@dusksense.org`).
-  - Password input field with toggleable obscuring visibility eye.
-  - Quick-role demo selector pills: `Login as Farm Manager` and `Login as Caretaker` for rapid evaluation during thesis defense.
-  - Elevated sign-in button with loading spinner state.
-- **Security Check**: Queries Firestore `users` collection to verify email, role, and stored password hash.
-
-#### 2. Dashboard Screen (`dusksense_app/lib/screens/dashboard/dashboard_screen.dart`)
-- **Layout**: SingleChildScrollView with 2-column to 4-column responsive GridView.
-- **Components**:
-  - **Hero Header**: Coop title (`Coop Alpha Monitoring`), role chip badge (`Farm Manager` / `Caretaker`), IoT connection status (`IoT Core Online`), and real-time clock.
-  - **Simulation Control Tray**: Collapsible row containing `Predator (94%)`, `Ammonia (27 PPM)`, and `Reset Normal` simulation buttons.
-  - **Sensor Gauge Cards** (`widgets/sensor_gauge_card.dart`):
-    - *Ammonia MQ-137*: Current PPM, safe/hazard badge (`SAFE < 20 PPM`), dynamic micro-trend (`Steady`, `Rising`, `Alert`), target line.
-    - *Temperature DHT22*: Current °C, status badge (`OPTIMAL 20 - 30 °C`), trend arrow.
-    - *Humidity DHT22*: Current % RH, status badge (`NORMAL 60 - 75%`), animated progress track.
-    - *Predator AI (INMP441)*: Real-time confidence percentage, status (`CLEAR` vs `PREDATOR DETECTED`), TinyML 16kHz DMA badge.
-  - **Dual-Mode Ventilation Relay Card** (`widgets/fan_control_card.dart`):
-    - Switch toggle: Auto AI Smart Logic vs Manual Override.
-    - Speed slider: 0% to 100% fan duty cycle.
-    - Live relay status indicator: `ACTIVE` (Emerald) vs `OFF` (Slate).
-  - **Embedded Live Camera Stream** (`widgets/live_camera_widget.dart`): Direct WebSocket receiver decoding MJPEG byte buffers.
-  - **24-Hour Environmental Telemetry Line Chart** (`widgets/line_chart_widget.dart`): Multi-line Bezier curved fl_chart displaying Ammonia, Temperature, and Humidity trends.
-
-#### 3. Dual-Ledger Inventory & Infaq Screen (`dusksense_app/lib/screens/inventory/inventory_screen.dart`)
-- **Layout**: Full-width executive financial and charity audit control dashboard.
-- **Components**:
-  - **Action Command Header**: `Export Audit PDF`, `Log Daily Harvest`, `Record Sale` (Manager only), `Distribute Infaq`, `Restock Feed`.
-  - **Anti-Leakage Audit Reconciliation Strip**:
-    - Live mathematical equality: $\text{Harvest} = \text{Sold} + \text{Infaq} + \text{Reserve Stock}$.
-    - Status badge: `100% Reconciled` (Emerald) vs `Discrepancy Detected` (Rose).
-    - Laying rate calculator: $(\text{Good Eggs} / \text{Flock Size 450}) \times 100\%$.
-    - SDG 2 Social Impact metrics: Number of high-protein egg meals delivered to Asnaf families.
-  - **5-Card Summary Grid**:
-    1. *Total Eggs Harvested* (Amber icon, good vs damaged breakdown).
-    2. *Commercial Revenue* (Emerald icon, total RM earned, wholesale volume).
-    3. *Infaq Distributed* (Purple icon, eggs donated, count of charities served).
-    4. *Coop Stock Balance* (Sky blue icon, graded eggs available in reserve).
-    5. *Feed Silo Stock* (Yellow/Rose icon, remaining kg and burn rate days remaining).
-  - **Analytics Charts**:
-    - *Egg Harvest Yield Bar Chart*: 7-day harvest volume bar chart with mobile-adaptive batch labels (`B1` - `B4`).
-    - *Dual-Ledger Allocation Split Donut Chart*: 3-way distribution proportion (Commercial Wholesale % vs Charity Infaq % vs Coop Stock Reserve %).
-  - **Tabbed Ledger Views**:
-    - *Tab 1: Charity Infaq Ledger*: Beneficiary cards displaying recipient name, category, eggs delivered, verification signature, and date.
-    - *Tab 2: Commercial Sales Ledger*: Invoice cards displaying buyer company, invoice number, unit price, total amount (RM), and payment status.
-    - *Tab 3: Daily Egg Collection Logs*: Harvest history cards with collection date, Grade A/B quality rate %, and logger name.
-    - *Tab 4: Feed & Silo Management*: Burn rate calculation ($450 \times 160\text{g} = 72\text{ kg/day}$) and restock sack adder.
-
-#### 4. Alerts Screen (`dusksense_app/lib/screens/alerts/alerts_screen.dart`)
-- **Layout**: Vertical timeline audit feed with real-time test dispatchers.
-- **Components**:
-  - Test Dispatch Tray: `Test Predator Siren`, `Test Ammonia Spike`, `Reset Normal`.
-  - Empty state graphic with `All Operational Limits Safe`.
-  - Alert Cards: Acoustic volume icon / hazard triangle, severity badge (`CRITICAL` vs `WARNING`), alert title, descriptive message, full timestamp (`hh:mm a • dd MMM yyyy`), and single-click `Acknowledge` button.
-
-#### 5. Staff Management Screen (`dusksense_app/lib/screens/staff/staff_management_screen.dart`)
-- **Layout**: Administrative user management directory (exclusive to Farm Manager).
-- **Components**:
-  - Search bar filtering by employee name, staff ID, or role.
-  - Role dropdown filter (`All Roles`, `Farm Manager`, `Caretaker`).
-  - Add Staff modal dialog: Email, initial password, staff ID, name, assigned coop, phone, and role.
-  - Staff card: Role badge, staff ID, assigned coop pen, phone, email, biodata preview, `Edit Biodata & Password` action, and `Delete` action.
-
-#### 6. Live Camera Screen (`dusksense_app/lib/screens/camera/live_video_screen.dart`)
-- **Layout**: High-definition standalone video viewer for desktop and field inspections.
-- **Components**:
-  - Interactive WebSocket URL input (`ws://192.168.4.1:81` / `ws://localhost:8080`).
-  - Real-time video canvas with canvas painter for raw JPEG byte frames.
-  - Stream telemetry overlay: Resolution (`800x600`), live FPS counter, packet latency, and reconnect button.
+1. **Login Screen** (`dusksense_app/lib/screens/auth/login_screen.dart`):
+   - Centered responsive dark container (`max-width: 440px`), email/password fields, quick demo role buttons, Firestore credential lookup.
+2. **Coop Dashboard Screen** (`dusksense_app/lib/screens/dashboard/dashboard_screen.dart`):
+   - Hero header showing dynamic live flock count (`${inv.currentDuckCount} Flock • Edge AI & IoT Telemetry`), `IoT Core Online` pill, and sync timestamp.
+   - Collapsible `Viva Simulation & Demo Controls`.
+   - 4 `SensorGaugeCard` widgets (`Ammonia MQ-137`, `Temperature DHT22`, `Humidity DHT22`, `Predator AI INMP441`) each containing an **integrated `fl_chart` sparkline graph** of the last 15 readings.
+   - `FanControlCard` displaying **`FAN ON`** / **`FAN OFF`**, Manual Override switch, and Fan Relay Power switch.
+3. **Monitor Screen** (`dusksense_app/lib/screens/monitoring/monitoring_screen.dart`):
+   - Renders `LiveVideoScreen(embeddedInNav: true)` directly, providing full-screen ESP32-CAM surveillance, camera switcher (`CAM-01` to `CAM-03`), AI bounding boxes toggle, night vision mode, snapshot capture, and router IP configuration.
+4. **Inventory & Commercial Sales Screen** (`dusksense_app/lib/screens/inventory/inventory_screen.dart`):
+   - Action Header: `Record Daily Harvest` (date picker), `Record Sale` (manager only, single Sale Date picker), `Restock Feed` (manager only, Date Restocked picker), `Report Dead Duck` (date picker + cause dropdown).
+   - Anti-Leakage Audit Strip: `Harvest = Sold + Reserve` with dynamic laying rate using `inv.currentDuckCount`.
+   - 5-Card KPI Grid: `Live Duck Count`, `Total Eggs Harvested`, `Commercial Revenue`, `Coop Stock Balance`, `Feed Silo Stock`.
+   - Charts: `Egg Harvest Yield` Bar Chart & `Harvest Allocation Split` Donut Chart.
+   - 4 Tabs: `Commercial Sales Ledger` (with `Print Invoice` button), `Daily Egg Harvest Logs`, `Feed & Silo Management` (showing `Last Restocked` date & dynamic flock burn rate), and `Flock & Mortality Logs`.
+5. **Generate Report Screen** (`dusksense_app/lib/screens/reports/generate_report_screen.dart`):
+   - Manager-only dedicated reporting page with period presets (`Today`, `Last 7 Days`, `Last 30 Days`, `This Month`, `All Time`), Start/End date pickers, editable report title, customizable section switches (`Summary`, `Sales`, `Harvests`, `Feed`, `Alerts`), live filtered preview, and PDF export.
+6. **Staff Management Screen** (`dusksense_app/lib/screens/staff/staff_management_screen.dart`):
+   - Manager-only employee directory with search, role filter, centered `Register New Employee` modal dialog (`maxWidth: 520`), `Edit Biodata & Password`, and `Delete`.
+7. **Configuration Screen** (`dusksense_app/lib/screens/config/configuration_screen.dart`):
+   - Manager-only fan automation settings with sliders for **Ammonia Auto-ON Trigger** (`10–35 PPM`), **Critical Ammonia Hazard** (`15–45 PPM`), **Temperature Auto-ON Trigger** (`24–38 °C`), **Critical Temperature Hazard** (`28–42 °C`), live fan preview, Save Configuration (syncs to RTDB `/coops/{coopId}/config`), and Reset Defaults.
+8. **Alerts Screen** (`dusksense_app/lib/screens/alerts/alerts_screen.dart`):
+   - Vertical timeline of environmental/acoustic alerts with test trigger buttons (`Test Predator Siren`, `Test Ammonia Spike`, `Reset Normal`) and `Acknowledge` action.
 
 ---
 
@@ -891,10 +632,10 @@ flowchart TD
 | `duckYellowDark` | `#F57F17` | Deep golden honey, dark gradient end. |
 | `primaryTeal` | `#0D9488` | Clean coop pond teal, navigation tabs, active headers. |
 | `primaryEmerald` | `#10B981` | Optimal sensor telemetry, paid invoices, reconciled audit status. |
-| `accentAmber` | `#FF9800` | Warning telemetry (Ammonia $20-25$ PPM), egg harvest metrics. |
-| `dangerRose` | `#EF4444` | Critical alerts, hazard telemetry, predator detections, alert badges. |
+| `accentAmber` | `#FF9800` | Warning telemetry, egg harvest metrics, feed silo actions. |
+| `dangerRose` | `#EF4444` | Critical alerts, hazard telemetry, predator detections, mortality alerts. |
 | `infoSky` | `#0284C7` | Humidity telemetry, coop reserve inventory balance. |
-| `purpleInfaq` | `#8B5CF6` | Charity infaq distribution ledger, SDG 2 social impact badges. |
+| `purpleInfaq` | `#8B5CF6` | Report generator & Predator AI accent purple. |
 | `darkBg` | `#0D121D` | Midnight charcoal background canvas across all screens. |
 | `darkCard` | `#161E2E` | Elevated container cards, glassmorphic card fills. |
 | `darkCardBorder` | `#26334D` | 1px subtle divider lines and card borders. |
@@ -918,7 +659,7 @@ graph TD
         PRED_LOGIC -- Yes --> SIREN[GPIO 27: Deterrent Siren HIGH]
         PRED_LOGIC -- No --> SIREN_OFF[Siren LOW]
         
-        SENS_LOOP --> VENT_LOGIC{NH3 > 20 PPM or\nTemp > 32 C?}
+        SENS_LOOP --> VENT_LOGIC{NH3 > Config or\nTemp > Config?}
         VENT_LOGIC -- Yes --> RELAY[GPIO 26: 5V Relay Fan ON]
         VENT_LOGIC -- No --> RELAY_OFF[5V Relay Fan OFF]
         
@@ -937,8 +678,7 @@ graph TD
 ```
 
 ### 5.1 Node 1: Main Brain Pinout & Hardware Mappings
-- **MCU**: ESP32 WROOM-32 (38-pin Development Board)
-- **Header File**: `firmware/node1_main_brain/include/dusksense_config.h`
+- **MCU**: ESP32 WROOM-32 (`firmware/node1_main_brain/include/dusksense_config.h`)
 
 | Hardware Component | Component Pin | ESP32 GPIO Pin | Signal Type | Electrical Characteristic & Function |
 | :--- | :--- | :--- | :--- | :--- |
@@ -947,82 +687,30 @@ graph TD
 | **INMP441 Mic** | SCK / BCLK | `GPIO 14` | Digital Output | I2S Serial Continuous Clock. |
 | **INMP441 Mic** | WS / LRCLK | `GPIO 15` | Digital Output | I2S Word Select (Left/Right Channel selection). |
 | **INMP441 Mic** | SD / DIN | `GPIO 32` | Digital Input | I2S Serial Data Out from mic into ESP32 DMA buffer. |
-| **5V Relay Module** | Control IN | `GPIO 26` | Digital Output | Active-HIGH relay driving 5V brushless exhaust fan. |
+| **5V Relay Module** | Control IN | `GPIO 26` | Digital Output | Active-HIGH relay driving 5V exhaust fan (ON/OFF). |
 | **Siren / Buzzer** | Positive IN | `GPIO 27` | Digital Output | Local acoustic alarm actuated when predator detected. |
 
-#### MQ-137 Calibration Formula
-- Breakout Load Resistor: $R_L = 10.0\text{ k}\Omega$
-- Calibrated Clean Air Baseline: $R_0 = 28.5\text{ k}\Omega$
-- Formula:
-  $$V_{\text{out}} = \frac{\text{ADC}}{4095} \times 3.3\text{V}$$
-  $$R_s = R_L \times \frac{3.3 - V_{\text{out}}}{V_{\text{out}}}$$
-  $$\text{Ammonia PPM} = 44.14 \times \left( \frac{R_s}{R_0} \right)^{-3.12}$$
-
----
-
 ### 5.2 Node 2: Vision Streamer Pinout (ESP32-CAM AI-Thinker OV2640)
-- **MCU**: AI-Thinker ESP32-CAM (with on-board 4MB external PSRAM)
 - **Header File**: `firmware/node2_vision/include/camera_pins.h`
-
-| OV2640 Camera Signal | ESP32-CAM Pin | Description |
-| :--- | :--- | :--- |
-| `PWDN_GPIO_NUM` | `GPIO 32` | Power Down Line |
-| `RESET_GPIO_NUM` | `-1` | Hardware Reset (Connected to MCU Reset) |
-| `XCLK_GPIO_NUM` | `GPIO 0` | 20 MHz Master Clock Input |
-| `SIOD_GPIO_NUM` | `GPIO 26` | SCCB / I2C Serial Data |
-| `SIOC_GPIO_NUM` | `GPIO 27` | SCCB / I2C Serial Clock |
-| `Y9_GPIO_NUM` | `GPIO 35` | Parallel Pixel Data Bit 7 |
-| `Y8_GPIO_NUM` | `GPIO 34` | Parallel Pixel Data Bit 6 |
-| `Y7_GPIO_NUM` | `GPIO 39` | Parallel Pixel Data Bit 5 |
-| `Y6_GPIO_NUM` | `GPIO 36` | Parallel Pixel Data Bit 4 |
-| `Y5_GPIO_NUM` | `GPIO 21` | Parallel Pixel Data Bit 3 |
-| `Y4_GPIO_NUM` | `GPIO 19` | Parallel Pixel Data Bit 2 |
-| `Y3_GPIO_NUM` | `GPIO 18` | Parallel Pixel Data Bit 1 |
-| `Y2_GPIO_NUM` | `GPIO 5` | Parallel Pixel Data Bit 0 |
-| `VSYNC_GPIO_NUM` | `GPIO 25` | Vertical Sync Signal |
-| `HREF_GPIO_NUM` | `GPIO 23` | Horizontal Reference Signal |
-| `PCLK_GPIO_NUM` | `GPIO 22` | Pixel Clock Output |
-| `FLASH_LED_PIN` | `GPIO 4` | On-board Bright White Night-Light LED |
-| `WS_PORT` | `81` | WebSockets Streaming Server Port |
-
----
+- `PWDN=32`, `RESET=-1`, `XCLK=0`, `SIOD=26`, `SIOC=27`, `Y9=35`, `Y8=34`, `Y7=39`, `Y6=36`, `Y5=21`, `Y4=19`, `Y3=18`, `Y2=5`, `VSYNC=25`, `HREF=23`, `PCLK=22`, `FLASH_LED=4`, `WS_PORT=81`.
 
 ### 5.3 Edge AI Acoustic Pipeline & Dataset Analysis
-
-#### Audio Dataset Specification (`edge_impulse_dataset/metadata.csv`)
-- **Total Audio Files**: 80 samples (1.0 second duration each, mono, 16 kHz sample rate, 16-bit PCM WAV).
-- **Target Classes**:
-  1. `predator_threat` (20 samples): Canine barking (stray dogs), monitor lizard hissing, and feline predator sounds.
-  2. `duck_quack` (20 samples): Nominal Khaki Campbell flock vocalizations and feeding calls.
-  3. `ventilation_fan` (20 samples): Mechanical noise of the active 5V exhaust fan.
-  4. `ambient_background` (20 samples): Nighttime coop silence, rainfall on metal roof, and wind.
-
-#### Edge AI Inference Engine (`edge_impulse_audio.h` vs `tools/dusk_predator_ai_bridge.py`)
-1. **On-Device Firmware Engine (`edge_impulse_audio.h`)**:
-   - Runs directly on ESP32 Node 1 core 1 without external internet.
-   - Operates a non-blocking DMA ring buffer reading 32-bit I2S data from INMP441, shifting down by 14 bits to 16-bit PCM.
-   - Evaluates a 1-second window (`16,000` samples).
-   - If predator confidence $\ge 0.85$ (`PREDATOR_CONF_THRESH`), triggers the local hardware siren on `GPIO 27` immediately with **zero network latency** to deter intruders.
-2. **External AI Bridge (`tools/dusk_predator_ai_bridge.py`)**:
-   - A companion Python utility connecting to USB microphones or farm gateway edge servers.
-   - Employs Google's YAMNet / TensorFlow Lite architecture for fine-grained multi-class animal classification (`Canine Dog Barking`, `Feral Cat`, `Wild Apex Predator`).
-   - Automatically synchronizes threat events into Firebase RTDB (`/telemetry/coop_alpha`) and creates Firestore audit records, allowing developers and thesis examiners to test the AI pipeline from a workstation.
+- **Dataset (`edge_impulse_dataset/metadata.csv`)**: 80 WAV samples (1.0s, 16 kHz, 16-bit mono) across 4 balanced classes (20 each): `predator_threat`, `duck_quack`, `ventilation_fan`, `ambient_background`.
+- **On-Device Engine (`edge_impulse_audio.h`)** vs. **External AI Bridge (`tools/dusk_predator_ai_bridge.py`)**: On-device engine executes 1s I2S DMA inference locally for zero-latency siren actuation; Python bridge provides YAMNet/TFLite testing via PC microphone to Firebase RTDB.
 
 ---
 
 ## 6. Mismatches & Implementation Discrepancies to Flag
 
-The following table explicitly details all differences between preliminary design documents (`DATABASE_GUIDE.md`), seed JSON files, and the working implementation code:
-
-| # | Feature / Artifact | Design Guide / Seed JSON Specification | Actual Implementation Code | Thesis Documentation Recommendation |
+| # | Feature / Artifact | Legacy Seed / Guide Specification | Actual Implementation Code | Thesis Documentation Recommendation |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | **System Name** | Documented as `DuskSense` in `README.md`. | Vercel domain (`ducksense.vercel.app`) and GitHub repo use `DuckSense`. | Clarify in Chapter 4 that `DuskSense` is the official academic trademark, while `DuckSense` is the production deployment domain identifier. |
-| **2** | **Role Terminology** | Prompt / general descriptions mention `Farm Worker`. | The codebase strictly implements `farm_manager` and `caretaker` (`UserRole.farmManager`, `UserRole.caretaker`). | Use **Farm Manager** and **Caretaker** across all Chapter 4 Use Case descriptions, Activity Diagrams, and RBAC tables. |
-| **3** | **RTDB Sync Path** | `DATABASE_GUIDE.md` specifies `/coops/{coopId}/telemetry`. | `tools/dusk_predator_ai_bridge.py` writes to flat `/telemetry/{COOP_ID}.json`. | Note that the Flutter app and Node 1 firmware follow the hierarchical `/coops/{coopId}/...` standard, while the simulation bridge uses a simplified flat path for rapid testing. |
-| **4** | **Firestore Security State** | `DATABASE_GUIDE.md` details production RBAC rules. | `firebase/firestore.rules` active rule is open testing mode (`allow read, write: if true;`), with the strict RBAC block commented out. | State in Chapter 4 that open rules were utilized for rapid sandbox prototyping during FYP development, while the production RBAC rules are fully specified for deployment. |
-| **5** | **Alert Ingestion Flow** | `DATABASE_GUIDE.md` implies Flutter reads alerts from Firestore `system_alerts`. | `CoopProvider` reads active alerts in real time from RTDB `/coops/{coopId}/alerts`, while Cloud Functions persist them to Firestore `system_alerts`. | Highlight this hybrid architecture: Realtime DB delivers low-latency push to active UI clients, while Firestore acts as the permanent cold-storage audit log. |
-| **6** | **Feed Analytics Processing** | `DATABASE_GUIDE.md` states depletion forecasting is done by Cloud Functions. | While `functions/src/index.ts` runs a 24h cron job, `InventoryProvider` also computes `daysFeedRemaining` client-side dynamically. | Explain that client-side computation guarantees zero-lag interactive forecasting even when offline or during cloud outages. |
-| **7** | **Fan Speed Hardware Control** | `ActuatorState` has `fanSpeed` ($0-100\%$). | Node 1 firmware controls an on/off relay via `PIN_RELAY_FAN` (`digitalWrite`), not a hardware PWM circuit. | Clarify that `fanSpeed` represents the logical duty-cycle parameter within the software state, whereas the physical prototype actuates a digital 5V relay. |
+| **1** | **System Name** | Documented as `DuskSense` in `README.md`. | Vercel domain (`ducksense.vercel.app`) and GitHub repo use `DuckSense`. | Clarify that `DuskSense` is the official academic system name while `DuckSense` is the deployment domain. |
+| **2** | **Infaq / Charity Ledger** | `DATABASE_GUIDE.md` & `seed_firestore.json` include `charity_infaq`. | Removed from the Flutter UI, `InventoryProvider`, and `PdfReportService` in favor of streamlined Commercial Sales & Flock Mortality management. | Note that the database schema retains backward compatibility for `charity_infaq`, while the production UI focuses on Commercial Sales, Harvests, Feed Silo, and Mortality. |
+| **3** | **Role Terminology** | General descriptions sometimes say `Farm Worker`. | Codebase strictly implements `farm_manager` and `caretaker`. | Use **Farm Manager** and **Caretaker** consistently in Chapter 4. |
+| **4** | **RTDB Sync Path** | `DATABASE_GUIDE.md` specifies `/coops/{coopId}/telemetry`. | `tools/dusk_predator_ai_bridge.py` writes to flat `/telemetry/{COOP_ID}.json`. | Note that the Flutter app and Node 1 firmware use `/coops/{coopId}/...` while the Python test bridge uses a flat path. |
+| **5** | **Firestore Security State** | `DATABASE_GUIDE.md` details strict RBAC rules. | `firebase/firestore.rules` active rule is open testing mode (`allow read, write: if true;`), with RBAC rules commented out. | State that open rules were used for FYP prototyping while production RBAC rules are defined in the same file. |
+| **6** | **Dynamic Flock & Mortality** | `seed_rtdb.json` & `functions/src/index.ts` hardcode `450` ducks. | Flutter app tracks `initialFlockCount` minus `duck_mortality` (`currentDuckCount`) dynamically for feed burn rate and laying rate. | Explain that client-side flock mortality tracking keeps feed forecasts and laying rates accurate as flock size changes. |
+| **7** | **Fan ON/OFF vs. Speed %** | `ActuatorState` includes `fanSpeed` (`0-100`). | UI displays **`FAN ON`** / **`FAN OFF`** matching the physical 5V digital relay (`digitalWrite`) on Node 1 `GPIO 26`. | Clarify that the 5V relay operates in binary ON/OFF mode, controlled by manager-configured thresholds in `/coops/{coopId}/config`. |
 
 ---
 *End of Chapter 4 Context Specification (`thesis_chapter4_context.md`). Generated for UTHM FSKTM Software Engineering FYP.*
